@@ -1491,6 +1491,144 @@
         .defect-viewport.is-fullscreen .df-hint {
             top: 58px;
         }
+
+        /* ===== HOVER PREVIEW & CLICK LIGHTBOX PHÓNG TO ẢNH DEFECT ===== */
+        .df-thumb,
+        .df-thumbs-row img,
+        .df-card-thumb[src] {
+            cursor: zoom-in;
+            transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+        }
+        .df-thumb:hover,
+        .df-thumbs-row img:hover,
+        .df-card-thumb[src]:hover {
+            transform: scale(1.08);
+            border-color: var(--accent-color);
+            box-shadow: 0 4px 12px rgba(2, 132, 199, 0.35);
+        }
+
+        #dfHoverPreview {
+            position: fixed;
+            z-index: 1500;
+            pointer-events: none;
+            background: var(--card-bg);
+            border: 2px solid var(--accent-color);
+            border-radius: 10px;
+            padding: 6px;
+            box-shadow: 0 16px 38px rgba(0, 0, 0, 0.65);
+            display: none;
+            max-width: 340px;
+            max-height: 340px;
+        }
+        #dfHoverPreview img {
+            display: block;
+            max-width: 324px;
+            max-height: 300px;
+            width: auto;
+            height: auto;
+            border-radius: 6px;
+            object-fit: contain;
+            background: #000;
+        }
+        #dfHoverPreview .df-hp-tip {
+            font-size: 11px;
+            color: var(--text-muted);
+            text-align: center;
+            margin-top: 4px;
+            font-weight: 600;
+        }
+
+        #dfImageLightbox {
+            position: fixed;
+            inset: 0;
+            z-index: 1600;
+            background: rgba(5, 10, 16, 0.92);
+            backdrop-filter: blur(4px);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            user-select: none;
+            touch-action: none;
+        }
+        #dfImageLightbox[hidden] {
+            display: none !important;
+        }
+        .df-lb-toolbar {
+            position: absolute;
+            top: 14px;
+            right: 16px;
+            left: 16px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            z-index: 5;
+            pointer-events: none;
+            gap: 8px;
+        }
+        .df-lb-toolbar > * {
+            pointer-events: auto;
+        }
+        .df-lb-caption {
+            background: rgba(17, 29, 40, 0.88);
+            border: 1px solid var(--border-color);
+            color: #fff;
+            padding: 7px 14px;
+            border-radius: 999px;
+            font-size: 13px;
+            font-weight: 700;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            max-width: 60vw;
+        }
+        .df-lb-actions {
+            display: flex;
+            gap: 8px;
+            flex-shrink: 0;
+        }
+        .df-lb-actions button {
+            background: rgba(17, 29, 40, 0.92);
+            border: 1px solid var(--border-color);
+            color: #fff;
+            min-width: 38px;
+            height: 38px;
+            padding: 0 12px;
+            border-radius: 999px;
+            font-weight: 700;
+            font-size: 15px;
+            cursor: pointer;
+        }
+        .df-lb-actions button:hover {
+            border-color: var(--accent-color);
+            background: #1e3246;
+        }
+        .df-lb-actions button.close-lb {
+            background: #dc2626;
+            border-color: #f87171;
+        }
+        .df-lb-stage {
+            width: 100%;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            cursor: grab;
+        }
+        .df-lb-stage:active {
+            cursor: grabbing;
+        }
+        #dfLightboxImg {
+            max-width: 92vw;
+            max-height: 86vh;
+            object-fit: contain;
+            border-radius: 8px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.7);
+            transform-origin: center center;
+            transition: transform 0.08s ease-out;
+            pointer-events: none;
+        }
     </style>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
     <script>
@@ -2065,6 +2203,29 @@
 <!-- KHUNG IN PDF DEFECT -->
 <div id="dfPrintRoot"></div>
 
+<!-- KHUNG XEM NHANH KHI RÊ CHUỘT VÀO ẢNH -->
+<div id="dfHoverPreview" aria-hidden="true">
+    <img id="dfHoverPreviewImg" src="" alt="Xem trước ảnh">
+    <div class="df-hp-tip">🔍 Click vào ảnh để mở toàn màn hình & phóng to</div>
+</div>
+
+<!-- MODAL LIGHTBOX PHÓNG TO ẢNH KHI CLICK -->
+<div id="dfImageLightbox" hidden>
+    <div class="df-lb-toolbar">
+        <span id="dfLbCaption" class="df-lb-caption">Ảnh hiện trường</span>
+        <div class="df-lb-actions">
+            <button type="button" id="dfLbZoomOut" title="Thu nhỏ">−</button>
+            <button type="button" id="dfLbReset" title="Kích thước gốc">100%</button>
+            <button type="button" id="dfLbZoomIn" title="Phóng to">+</button>
+            <button type="button" id="dfLbClose" class="close-lb" title="Đóng (ESC)">✕ Đóng</button>
+        </div>
+    </div>
+    <div id="dfLbStage" class="df-lb-stage">
+        <img id="dfLightboxImg" src="" alt="Phóng to ảnh">
+    </div>
+</div>
+
+
 <script>
     function formatDate(dateStr) {
         if (!dateStr) return "";
@@ -2468,6 +2629,7 @@
         updateDropdowns('nhanluc');
         trackReportEdits();
         initDefectModule();
+        initDefectImageZoom();
         loadDataFromGoogleSheets();
         dfSyncFromSheet(true).catch(err => console.error(err));
     }
@@ -4905,6 +5067,183 @@
         });
 
         dfApplyRoleUI();
+    }
+
+
+    /* ===== TÍNH NĂNG RÊ CHUỘT XEM TRƯỚC & CLICK PHÓNG TO ẢNH ===== */
+    function initDefectImageZoom() {
+        const previewBox = document.getElementById('dfHoverPreview');
+        const previewImg = document.getElementById('dfHoverPreviewImg');
+        const lightbox = document.getElementById('dfImageLightbox');
+        const lbImg = document.getElementById('dfLightboxImg');
+        const lbStage = document.getElementById('dfLbStage');
+        const lbCaption = document.getElementById('dfLbCaption');
+        if (!previewBox || !previewImg || !lightbox || !lbImg || !lbStage) return;
+
+        let lbScale = 1, lbX = 0, lbY = 0;
+        let dragging = false, startX = 0, startY = 0, moved = false;
+
+        function applyLbTransform() {
+            lbImg.style.transform = `translate(${lbX}px, ${lbY}px) scale(${lbScale})`;
+            const resetBtn = document.getElementById('dfLbReset');
+            if (resetBtn) resetBtn.textContent = Math.round(lbScale * 100) + '%';
+        }
+
+        function openLightbox(src, captionText) {
+            if (!src) return;
+            previewBox.style.display = 'none';
+            lbImg.src = src;
+            lbCaption.textContent = captionText || 'Ảnh hiện trường (Cuộn chuột / đúp chuột để phóng to)';
+            lbScale = 1;
+            lbX = 0;
+            lbY = 0;
+            applyLbTransform();
+            lightbox.hidden = false;
+        }
+
+        function closeLightbox() {
+            lightbox.hidden = true;
+            lbImg.src = '';
+        }
+
+        function positionPreview(clientX, clientY) {
+            const pad = 16;
+            const rect = previewBox.getBoundingClientRect();
+            const w = rect.width || 336;
+            const h = rect.height || 320;
+            let left = clientX + pad;
+            let top = clientY + pad;
+            if (left + w > window.innerWidth - 10) left = Math.max(10, clientX - w - pad);
+            if (top + h > window.innerHeight - 10) top = Math.max(10, clientY - h - pad);
+            previewBox.style.left = left + 'px';
+            previewBox.style.top = top + 'px';
+        }
+
+        function getZoomableImg(target) {
+            if (!target || target.tagName !== 'IMG') return null;
+            if (target.matches('.df-thumb, .df-thumbs-row img, .df-card-thumb')) {
+                return target;
+            }
+            return null;
+        }
+
+        document.addEventListener('mouseover', e => {
+            const img = getZoomableImg(e.target);
+            if (!img || !img.src || !lightbox.hidden) return;
+            if (window.matchMedia('(pointer: coarse)').matches) return;
+            previewImg.src = img.src;
+            previewBox.style.display = 'block';
+            positionPreview(e.clientX, e.clientY);
+        });
+
+        document.addEventListener('mousemove', e => {
+            if (previewBox.style.display !== 'block') return;
+            const img = getZoomableImg(e.target);
+            if (!img) {
+                previewBox.style.display = 'none';
+                return;
+            }
+            positionPreview(e.clientX, e.clientY);
+        });
+
+        document.addEventListener('mouseout', e => {
+            const img = getZoomableImg(e.target);
+            if (img && !getZoomableImg(e.relatedTarget)) {
+                previewBox.style.display = 'none';
+            }
+        });
+
+        document.addEventListener('click', e => {
+            const img = getZoomableImg(e.target);
+            if (!img || !img.src) return;
+            e.preventDefault();
+            e.stopPropagation();
+            const row = img.closest('tr');
+            const card = img.closest('.df-card');
+            let caption = 'Ảnh hiện trường';
+            if (row) {
+                const code = row.cells[0]?.innerText?.split('\n')[0] || '';
+                const desc = row.cells[5]?.innerText || '';
+                caption = `${code}${desc ? ' · ' + desc : ''}`;
+            } else if (card) {
+                const code = card.querySelector('.df-card-code')?.innerText || '';
+                const desc = card.querySelector('.df-card-desc')?.innerText || '';
+                caption = `${code}${desc ? ' · ' + desc : ''}`;
+            } else if (img.closest('#dfThumbsBefore')) {
+                caption = 'Ảnh trước xử lý';
+            } else if (img.closest('#dfThumbsAfter')) {
+                caption = 'Ảnh sau khắc phục';
+            }
+            openLightbox(img.src, caption);
+        }, true);
+
+        document.getElementById('dfLbZoomIn')?.addEventListener('click', () => {
+            lbScale = Math.min(6, +(lbScale * 1.35).toFixed(2));
+            applyLbTransform();
+        });
+        document.getElementById('dfLbZoomOut')?.addEventListener('click', () => {
+            lbScale = Math.max(0.5, +(lbScale / 1.35).toFixed(2));
+            if (lbScale <= 1) { lbX = 0; lbY = 0; }
+            applyLbTransform();
+        });
+        document.getElementById('dfLbReset')?.addEventListener('click', () => {
+            lbScale = 1; lbX = 0; lbY = 0;
+            applyLbTransform();
+        });
+        document.getElementById('dfLbClose')?.addEventListener('click', closeLightbox);
+
+        lbStage.addEventListener('wheel', e => {
+            e.preventDefault();
+            const factor = e.deltaY < 0 ? 1.2 : 1 / 1.2;
+            lbScale = Math.min(6, Math.max(0.5, +(lbScale * factor).toFixed(2)));
+            if (lbScale <= 1) { lbX = 0; lbY = 0; }
+            applyLbTransform();
+        }, { passive: false });
+
+        lbStage.addEventListener('dblclick', e => {
+            e.stopPropagation();
+            if (lbScale > 1.05) {
+                lbScale = 1; lbX = 0; lbY = 0;
+            } else {
+                lbScale = 2.5;
+            }
+            applyLbTransform();
+        });
+
+        lbStage.addEventListener('pointerdown', e => {
+            if (e.button > 0) return;
+            dragging = true;
+            moved = false;
+            startX = e.clientX - lbX;
+            startY = e.clientY - lbY;
+            lbStage.setPointerCapture(e.pointerId);
+        });
+
+        lbStage.addEventListener('pointermove', e => {
+            if (!dragging) return;
+            if (Math.abs(e.clientX - startX - lbX) > 3 || Math.abs(e.clientY - startY - lbY) > 3) {
+                moved = true;
+            }
+            if (lbScale > 1) {
+                lbX = e.clientX - startX;
+                lbY = e.clientY - startY;
+                applyLbTransform();
+            }
+        });
+
+        lbStage.addEventListener('pointerup', e => {
+            dragging = false;
+            if (!moved && e.target === lbStage) {
+                closeLightbox();
+            }
+        });
+
+        document.addEventListener('keydown', e => {
+            if (e.key === 'Escape' && !lightbox.hidden) {
+                e.stopImmediatePropagation();
+                closeLightbox();
+            }
+        }, true);
     }
 
     window.onload = initForm;
