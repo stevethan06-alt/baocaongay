@@ -3274,6 +3274,34 @@
     const dfUid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
     const dfPad = n => String(n).padStart(3, '0');
 
+    function dfGetZoneKey(tower, area, drawing) {
+        const rawTower = tower || dfTowerDisplayFromToken(dfExtractTower(`${drawing ? drawing.name : ''} ${area || ''}`)) || '';
+        return dfNormalizeToken(rawTower) || 'chung';
+    }
+
+    function dfGetNextDefectCode(tower, area, drawing) {
+        const targetZone = dfGetZoneKey(tower, area, drawing);
+        const zoneDefects = dfState.defects.filter(x => {
+            const xDr = dfState.drawings.find(d => d.id === x.drawingId);
+            return dfGetZoneKey(x.tower, x.area, xDr) === targetZone;
+        });
+        return zoneDefects.reduce((m, x) => Math.max(m, Number(x.code) || 0), 0) + 1;
+    }
+
+    function dfFormatDefectLabel(d, dr) {
+        const rawTower = d.tower || dfTowerDisplayFromToken(dfExtractTower(`${dr ? dr.name : ''} ${d.area || ''}`)) || '';
+        const prefixMap = {
+            'Khối Đế': 'KĐ',
+            'Tháp A': 'A',
+            'Tháp B1': 'B1',
+            'Tháp B2': 'B2'
+        };
+        const prefix = prefixMap[rawTower] || '';
+        const numStr = dfPad(d.code);
+        return prefix ? `${prefix}-${numStr}` : `#${numStr}`;
+    }
+
+
     let dfAuth = { userId: '', userName: '', role: 'viewer', scope: 'ALL' };
     let dfState = { drawings: [], defects: [], currentDrawingId: '', currentTower: '', currentFloor: '' };
     let dfPendingPlanFile = null;
@@ -4069,8 +4097,15 @@
             }
             return (!co || d.contractor === co) &&
                 (!st || d.status === st) &&
-                (!q || (`#${dfPad(d.code)} ${d.area} ${d.description} ${d.contractor} ${d.category}`).toLowerCase().includes(q));
-        }).sort((a, b) => a.code - b.code);
+                (!q || (`#${dfPad(d.code)} ${dfFormatDefectLabel(d, dr)} ${d.area} ${d.description} ${d.contractor} ${d.category}`).toLowerCase().includes(q));
+        }).sort((a, b) => {
+            const drA = dfState.drawings.find(x => x.id === a.drawingId);
+            const drB = dfState.drawings.find(x => x.id === b.drawingId);
+            const zA = dfGetZoneKey(a.tower, a.area, drA);
+            const zB = dfGetZoneKey(b.tower, b.area, drB);
+            if (zA !== zB) return zA.localeCompare(zB);
+            return a.code - b.code;
+        });
 
         document.getElementById('dfTotalStats').innerHTML = `
             <span class="df-chip">Tổng: ${items.length}</span>
@@ -4094,7 +4129,7 @@
             const firstImg = (d.photosBefore && d.photosBefore[0]) || (d.photosAfter && d.photosAfter[0]) || '';
             const tLabel = DF_TYPE_LABELS[d.pinType || 'pin'] || '📍 Ghim điểm';
             return `<tr>
-                <td><strong>#${dfPad(d.code)}</strong><br><small style="color:var(--text-muted);">${tLabel}</small></td>
+                <td><strong>${esc(dfFormatDefectLabel(d, dr))}</strong><br><small style="color:var(--text-muted);">${tLabel}</small></td>
                 <td>${firstImg ? `<img class="df-thumb" src="${firstImg}" alt="">` : '—'}</td>
                 <td><span class="df-chip ${DF_STATUS_CLS[d.status] || 's-open'}">${esc(d.status)}</span></td>
                 <td><strong>${esc(dr ? dr.name : 'Chưa gắn mặt bằng')}</strong><br><small style="color:var(--text-muted);">${esc(d.area)}</small></td>
@@ -4119,7 +4154,7 @@
                     ${thumbHtml}
                     <div class="df-card-body">
                         <div class="df-card-top">
-                            <span class="df-card-code">#${dfPad(d.code)} · ${esc(d.contractor || d.category)}</span>
+                            <span class="df-card-code">${esc(dfFormatDefectLabel(d, dr))} · ${esc(d.contractor || d.category)}</span>
                             <span class="df-chip ${DF_STATUS_CLS[d.status] || 's-open'}">${esc(d.status)}</span>
                         </div>
                         <div class="df-card-desc">${esc(d.description || 'Chưa có mô tả lỗi')}</div>
@@ -4234,11 +4269,15 @@
         const isCloser = dfAuth.role === 'closer' && inScope;
         const isViewer = !isAdmin && !isCloser;
 
-        const nextCode = dfState.defects.reduce((m, x) => Math.max(m, x.code), 0) + 1;
+        const initTowerForCode = base.tower || dfState.currentTower || (dr && dr.tower) || '';
+        const nextCode = dfGetNextDefectCode(initTowerForCode, base.area, dr);
         const typeLabel = DF_TYPE_LABELS[base.pinType || 'pin'] || '📍 Ghim điểm';
+        const previewCodeLabel = isNew
+            ? dfFormatDefectLabel({ code: nextCode, tower: initTowerForCode, area: base.area }, dr)
+            : dfFormatDefectLabel(base, dr);
         document.getElementById('dfFormTitle').textContent = isNew
-            ? `Lỗi mới #${dfPad(nextCode)} (${typeLabel})`
-            : `Chi tiết lỗi #${dfPad(base.code)} (${typeLabel})`;
+            ? `Lỗi mới ${previewCodeLabel} (${typeLabel})`
+            : `Chi tiết lỗi ${previewCodeLabel} (${typeLabel})`;
         const scopeWarn = (!isNew && !inScope && dfAuth.role !== 'viewer') ? ` · ⚠️ Ngoài phạm vi quyền (${dfAuth.scope})` : '';
         document.getElementById('dfFormMeta').textContent = `${dr ? dr.name : 'Chưa gắn mặt bằng'} · Toạ độ (${(+base.x).toFixed(1)}%, ${(+base.y).toFixed(1)}%)${scopeWarn}`;
 
@@ -4946,7 +4985,7 @@
                     };
                     let targetDefect;
                     if (dfEditing.isNew) {
-                        const nextCode = dfState.defects.reduce((m, x) => Math.max(m, x.code), 0) + 1;
+                        const nextCode = dfGetNextDefectCode(detectedTower, payload.area, dr);
                         targetDefect = {
                             ...dfEditing.base,
                             ...payload,
@@ -5023,6 +5062,14 @@
                 if (areaTower) {
                     updateDefectContractorDropdown(dfFormEl.elements.category.value, areaTower, dfFormEl.elements.contractor.value);
                 }
+                if (dfEditing && dfEditing.isNew) {
+                    const curDr = dfState.drawings.find(x => x.id === dfEditing.base.drawingId);
+                    const effTower = areaTower || dfEditing.base.tower || dfState.currentTower || (curDr && curDr.tower) || '';
+                    const newNextCode = dfGetNextDefectCode(effTower, dfFormEl.elements.area.value, curDr);
+                    const tLabel = DF_TYPE_LABELS[dfEditing.base.pinType || 'pin'] || '📍 Ghim điểm';
+                    const lbl = dfFormatDefectLabel({ code: newNextCode, tower: effTower, area: dfFormEl.elements.area.value }, curDr);
+                    document.getElementById('dfFormTitle').textContent = `Lỗi mới ${lbl} (${tLabel})`;
+                }
             });
         }
 
@@ -5057,7 +5104,7 @@
                     <thead><tr><th>Mã</th><th>Dạng ghim</th><th>Trạng thái</th><th>Vị trí</th><th>Hạng mục</th><th>Mô tả lỗi</th><th>Nhà thầu</th><th>Hạn</th></tr></thead>
                     <tbody>
                         ${items.map(d => `<tr>
-                            <td>#${dfPad(d.code)}</td><td>${esc(DF_TYPE_LABELS[d.pinType || 'pin'])}</td><td>${esc(d.status)}</td><td>${esc(d.area)}</td>
+                            <td>${esc(dfFormatDefectLabel(d, current))}</td><td>${esc(DF_TYPE_LABELS[d.pinType || 'pin'])}</td><td>${esc(d.status)}</td><td>${esc(d.area)}</td>
                             <td>${esc(d.category)}</td><td>${esc(d.description)}</td><td>${esc(d.contractor)}</td><td>${formatDate(d.deadline)}</td>
                         </tr>`).join('')}
                     </tbody>
