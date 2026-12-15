@@ -2065,6 +2065,7 @@
                         <option value="Nhôm kính">Nhôm kính</option>
                         <option value="Vách kính phòng tắm">Vách kính phòng tắm</option>
                         <option value="Mặt dựng">Mặt dựng</option>
+                        <option value="Xây dựng">Xây dựng</option>
                         <option value="Khác">Khác</option>
                     </select>
                 </label>
@@ -2077,6 +2078,7 @@
                         <option value="THÁI LONG">THÁI LONG</option>
                         <option value="CAO TRUNG NGHĨA">CAO TRUNG NGHĨA</option>
                         <option value="HƯNG GIA TUỆ">HƯNG GIA TUỆ</option>
+                        <option value="RIC">RIC</option>
                     </select>
                 </label>
             </div>
@@ -2741,6 +2743,15 @@
                 "Tháp B1": "CAO TRUNG NGHĨA",
                 "Tháp B2": "CAO TRUNG NGHĨA",
                 "Khối Đế": ""
+            }
+        },
+        "Xây dựng": {
+            list: ["RIC"],
+            byTower: {
+                "Tháp A": "RIC",
+                "Tháp B1": "RIC",
+                "Tháp B2": "RIC",
+                "Khối Đế": "RIC"
             }
         }
     };
@@ -4362,7 +4373,7 @@
 
         const coSel = document.getElementById('dfFilterContractor');
         coSel.innerHTML = '<option value="">Mọi nhà thầu</option>' +
-            ['BẢN VIỆT', 'VIỆT ANH', 'NHẬT KHOA', 'THÁI LONG', 'CAO TRUNG NGHĨA', 'HƯNG GIA TUỆ'].map(n => `<option value="${n}">${n}</option>`).join('');
+            ['BẢN VIỆT', 'VIỆT ANH', 'NHẬT KHOA', 'THÁI LONG', 'CAO TRUNG NGHĨA', 'HƯNG GIA TUỆ', 'RIC'].map(n => `<option value="${n}">${n}</option>`).join('');
         const stSel = document.getElementById('dfFilterStatus');
         stSel.innerHTML = '<option value="">Mọi trạng thái</option><option value="Open">Open</option><option value="In Progress">In Progress</option><option value="Closed">Closed</option>';
 
