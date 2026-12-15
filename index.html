@@ -969,7 +969,7 @@
             overflow: visible;
         }
 
-        .df-shape-group {
+        .df-shape-group, .cp-shape-group {
             pointer-events: auto;
             cursor: pointer;
         }
@@ -2452,11 +2452,18 @@
             <select id="cpFilterStatus" style="background:var(--field-bg);border:1px solid var(--border-color);color:var(--field-text);padding:7px 11px;border-radius:6px;"></select>
         </div>
     </div>
+    <div id="cpBulkActions" hidden style="align-items:center;gap:8px;flex-wrap:wrap;margin:10px 0;">
+        <strong id="cpSelectedCount" style="color:var(--text-muted);">Đã chọn 0 ghim</strong>
+        <button type="button" id="cpBulkCloseBtn" class="defect-btn primary">✓ Đóng lỗi đã chọn</button>
+        <button type="button" id="cpBulkDeleteBtn" class="defect-btn danger">🗑️ Xoá ghim đã chọn</button>
+        <button type="button" id="cpBulkClearBtn" class="defect-btn">Bỏ chọn</button>
+    </div>
 
     <div class="table-container">
         <table>
             <thead>
                 <tr>
+                    <th><input type="checkbox" id="cpSelectAllVisible" aria-label="Chọn tất cả ghim có thể thao tác đang hiển thị"></th>
                     <th>Mã</th>
                     <th>Ảnh</th>
                     <th>Trạng thái</th>
@@ -2955,8 +2962,9 @@
             setTimeout(() => { dfFitView(); dfRenderAll(); }, 50);
         } else if (tabName === 'contractor_pin') {
             cpRenderContractorColorsBar();
+            cpView.key = '';
             cpSyncFromSheet().catch(err => console.error(err));
-            setTimeout(() => { cpFitView(); cpRenderAll(); }, 50);
+            requestAnimationFrame(() => { cpRenderAll(); cpFitView(); });
         }
     }
 
@@ -3363,7 +3371,10 @@
         if (preferredContractor && list.includes(preferredContractor)) {
             sel.value = preferredContractor;
         } else {
-            const defNt = getDefaultContractor(category, tower);
+            const accountContractor = !preferredContractor ? cpGetAccountContractor() : '';
+            const defNt = accountContractor && list.includes(accountContractor)
+                ? accountContractor
+                : getDefaultContractor(category, tower);
             sel.value = (defNt && list.includes(defNt)) ? defNt : '';
         }
     }
@@ -4523,6 +4534,8 @@
     }
 
     async function dfSyncFromSheet(silent = false) {
+        const cpStateVersionAtStart = cpStateVersion;
+        const cpPendingWritesAtStart = new Map(cpPendingPinWrites);
         dfSetSyncStatus('⏳ Đang tải dữ liệu Defect từ Google Sheet...');
         cpSetSyncStatus('⏳ Đang tải dữ liệu từ Google Sheet...');
         try {
@@ -4617,7 +4630,19 @@
                 });
 
                 dfState.defects = normalDefects;
-                cpState.pins = contractorPins;
+                if (cpStateVersion === cpStateVersionAtStart) {
+                    const pinsByUid = new Map(contractorPins.map(pin => [String(pin.uid), pin]));
+                    const pendingWrites = new Map([...cpPendingWritesAtStart, ...cpPendingPinWrites]);
+                    pendingWrites.forEach((write, uid) => {
+                        if (write.actionType === 'delete_pin') {
+                            pinsByUid.delete(uid);
+                        } else {
+                            const localPin = cpState.pins.find(pin => String(pin.uid) === uid);
+                            if (localPin) pinsByUid.set(uid, localPin);
+                        }
+                    });
+                    cpState.pins = Array.from(pinsByUid.values());
+                }
             }
             dfState.currentDrawingId = String(dfState.currentDrawingId || '').trim();
             if (dfState.drawings.length && !dfState.drawings.some(d => d.id === dfState.currentDrawingId)) {
@@ -6096,6 +6121,11 @@
         dateFrom: '',
         dateTo: ''
     };
+    let cpStateVersion = 0;
+    const cpPendingPinWrites = new Map();
+    const cpSelectedPinUids = new Set();
+    let cpVisibleSelectablePinUids = [];
+    let cpBulkActionRunning = false;
     const cpView = { s: 1, tx: 0, ty: 0, w: 0, h: 0, fit: 1, key: '' };
     let cpActiveTool = 'pan';
     let cpRepinUid = '';
@@ -6135,9 +6165,9 @@
         const fromTs = cpParseDateToTimestamp(cpState.dateFrom);
         const toTs = cpParseDateToTimestamp(cpState.dateTo);
 
-        // Mặc định ở tab "Tất cả (Hôm nay)" nếu không chọn khoảng ngày thì chỉ hiển thị ngày hiện tại
         if (cpState.activeSubTab === 'ALL' && !fromTs && !toTs) {
-            return pinDateStr === getTodayString();
+            const todayTs = cpParseDateToTimestamp(getTodayString());
+            return pinTs === todayTs;
         }
         if (!pinTs) return !fromTs && !toTs;
         if (fromTs && pinTs < fromTs) return false;
@@ -6174,6 +6204,7 @@
     }
 
     function cpSaveLocal() {
+        cpStateVersion++;
         try {
             localStorage.setItem('gma_contractor_pin_state', JSON.stringify(cpState));
         } catch (e) {}
@@ -6185,6 +6216,13 @@
 
     function cpCanPin() {
         return cpAuth.role !== 'viewer' && Boolean(cpAuth.userId);
+    }
+
+    function cpGetAccountContractor() {
+        const identities = [cpAuth.userName, cpAuth.userId, dfAuth.userName, dfAuth.userId]
+            .map(dfNormalizeToken)
+            .filter(Boolean);
+        return DF_ALL_CONTRACTORS.find(name => identities.includes(dfNormalizeToken(name))) || '';
     }
 
     function cpIsUnrestrictedScope() {
@@ -6389,8 +6427,20 @@
             };
             sessionStorage.setItem('gma_cp_auth', JSON.stringify(cpAuth));
             input.value = '';
+
+            if (!dfState.drawings || !dfState.drawings.length) {
+                await cpSyncFromSheet(true);
+            } else {
+                cpSyncFromSheet(true).catch(err => console.error(err));
+            }
+
+            cpView.key = '';
             cpApplyRoleUI();
-            await cpSyncFromSheet(true);
+            cpRenderAll();
+            requestAnimationFrame(() => {
+                cpFitView();
+                cpRenderAll();
+            });
         } catch (err) {
             alert(err.message || 'Xác thực quyền truy cập thất bại!');
         } finally {
@@ -6429,6 +6479,9 @@
         if (!cpCanPin()) {
             throw new Error('Bạn chưa đăng nhập mã ID phân quyền tháp.');
         }
+        const uid = String(payloadObj.uid || '').trim();
+        const pendingWrite = { actionType, payloadObj };
+        if (uid) cpPendingPinWrites.set(uid, pendingWrite);
         cpSetSyncStatus('⏳ Đang lưu lên Google Sheet...');
         try {
             const legacySubAction = actionType === 'delete_pin' ? 'delete_defect' : 'upsert_defect';
@@ -6443,6 +6496,9 @@
                 role: cpAuth.role,
                 payload: legacyPayload
             });
+            if (uid && cpPendingPinWrites.get(uid) === pendingWrite) {
+                cpPendingPinWrites.delete(uid);
+            }
             cpSetSyncStatus(`✅ Đã lưu lên Google Sheet (${new Date().toLocaleTimeString('vi-VN', {hour:'2-digit', minute:'2-digit'})})`);
             return res;
         } catch (err) {
@@ -6643,26 +6699,31 @@
             return;
         }
 
-        img.onload = () => {
+        const applyStageSize = () => {
             cpView.w = img.naturalWidth || current.width || 1600;
             cpView.h = img.naturalHeight || current.height || 1100;
             stage.style.width = cpView.w + 'px';
             stage.style.height = cpView.h + 'px';
-            if (cpView.key !== current.id) {
+            if (cpView.key !== current.id || !cpView.s || cpView.s <= 0) {
                 cpView.key = current.id;
                 cpFitView();
             } else {
                 cpDrawView();
             }
         };
+
+        img.onload = applyStageSize;
         if (img.getAttribute('src') !== current.url) {
+            cpView.key = '';
             img.src = current.url;
         }
-        cpView.w = current.width || 1600;
-        cpView.h = current.height || 1100;
-        stage.style.width = cpView.w + 'px';
-        stage.style.height = cpView.h + 'px';
-        if (cpView.key !== current.id) {
+        if (img.complete && img.naturalWidth > 0) {
+            applyStageSize();
+        } else {
+            cpView.w = current.width || 1600;
+            cpView.h = current.height || 1100;
+            stage.style.width = cpView.w + 'px';
+            stage.style.height = cpView.h + 'px';
             cpView.key = current.id;
             cpFitView();
         }
@@ -6713,6 +6774,113 @@
         ).join('');
     }
 
+    function cpUpdateBulkSelectionUi() {
+        const selectedPins = cpState.pins.filter(pin =>
+            cpSelectedPinUids.has(String(pin.uid)) && cpCanEditOrDeletePin(pin)
+        );
+        const closeableCount = selectedPins.filter(pin => pin.status !== 'Closed').length;
+        const toolbar = document.getElementById('cpBulkActions');
+        const count = document.getElementById('cpSelectedCount');
+        const closeBtn = document.getElementById('cpBulkCloseBtn');
+        const deleteBtn = document.getElementById('cpBulkDeleteBtn');
+        const clearBtn = document.getElementById('cpBulkClearBtn');
+        const selectAll = document.getElementById('cpSelectAllVisible');
+
+        if (toolbar) {
+            toolbar.hidden = !cpCanPin();
+            toolbar.style.display = toolbar.hidden ? 'none' : 'flex';
+        }
+        if (count) count.textContent = `Đã chọn ${selectedPins.length} ghim`;
+        if (closeBtn) closeBtn.disabled = cpBulkActionRunning || closeableCount === 0;
+        if (deleteBtn) deleteBtn.disabled = cpBulkActionRunning || selectedPins.length === 0;
+        if (clearBtn) clearBtn.disabled = cpBulkActionRunning || selectedPins.length === 0;
+
+        const selectedVisibleCount = cpVisibleSelectablePinUids.filter(uid => cpSelectedPinUids.has(uid)).length;
+        if (selectAll) {
+            selectAll.hidden = cpVisibleSelectablePinUids.length === 0;
+            selectAll.disabled = cpBulkActionRunning || cpVisibleSelectablePinUids.length === 0;
+            selectAll.checked = cpVisibleSelectablePinUids.length > 0 &&
+                selectedVisibleCount === cpVisibleSelectablePinUids.length;
+            selectAll.indeterminate = selectedVisibleCount > 0 &&
+                selectedVisibleCount < cpVisibleSelectablePinUids.length;
+        }
+
+        document.querySelectorAll('#cpTableBody .cp-pin-select, #cpMobileCards .cp-pin-select').forEach(input => {
+            input.checked = cpSelectedPinUids.has(input.dataset.cpuid);
+            input.disabled = cpBulkActionRunning;
+        });
+    }
+
+    function cpHandlePinSelectionChange(e) {
+        const checkbox = e.target.closest('.cp-pin-select');
+        if (!checkbox) return;
+        const uid = checkbox.dataset.cpuid;
+        const pin = cpState.pins.find(item => String(item.uid) === uid);
+        if (!cpCanEditOrDeletePin(pin)) {
+            checkbox.checked = false;
+            return;
+        }
+        if (checkbox.checked) cpSelectedPinUids.add(uid);
+        else cpSelectedPinUids.delete(uid);
+        cpUpdateBulkSelectionUi();
+    }
+
+    async function cpRunBulkAction(action) {
+        if (cpBulkActionRunning) return;
+        const selected = cpState.pins.filter(pin =>
+            cpSelectedPinUids.has(String(pin.uid)) && cpCanEditOrDeletePin(pin)
+        );
+        const targets = action === 'close'
+            ? selected.filter(pin => pin.status !== 'Closed')
+            : selected;
+        if (!targets.length) return;
+
+        const isDelete = action === 'delete';
+        const message = isDelete
+            ? `Xoá vĩnh viễn ${targets.length} ghim đã chọn?`
+            : `Chuyển ${targets.length} ghim đã chọn sang trạng thái Hoàn thành?`;
+        if (!confirm(message)) return;
+
+        cpBulkActionRunning = true;
+        cpSelectedPinUids.clear();
+        const updatedAt = getNowDateTimeString();
+        if (isDelete) {
+            const deletedUids = new Set(targets.map(pin => String(pin.uid)));
+            cpState.pins = cpState.pins.filter(pin => !deletedUids.has(String(pin.uid)));
+        } else {
+            targets.forEach(pin => {
+                pin.status = 'Closed';
+                pin.updatedBy = cpAuth.userId;
+                pin.updatedAt = updatedAt;
+            });
+        }
+        cpSaveLocal();
+        cpRenderAll();
+
+        const failures = [];
+        for (const pin of targets) {
+            try {
+                if (isDelete) await cpPushToSheet('delete_pin', { uid: pin.uid });
+                else await cpPushToSheet('upsert_pin', pin);
+            } catch (err) {
+                failures.push({ pin, message: err.message || String(err) });
+            }
+        }
+
+        cpBulkActionRunning = false;
+        cpRenderAll();
+        if (failures.length) {
+            const succeeded = targets.length - failures.length;
+            const details = failures.slice(0, 5).map(item =>
+                `${cpFormatPinLabel(item.pin, dfState.drawings.find(d => d.id === item.pin.drawingId))}: ${item.message}`
+            ).join('\n');
+            const remaining = failures.length > 5 ? `\n…và ${failures.length - 5} lỗi khác.` : '';
+            alert(`Đã xử lý ${succeeded}/${targets.length} ghim. ${failures.length} ghim chưa đồng bộ:\n${details}${remaining}`);
+        } else {
+            alert(`Đã ${isDelete ? 'xoá' : 'đóng'} ${targets.length} ghim thành công.`);
+        }
+    }
+
     function cpRenderList() {
         const q = (document.getElementById('cpFilterSearch').value || '').trim().toLowerCase();
         const subTabCo = cpState.activeSubTab !== 'ALL' ? cpState.activeSubTab : '';
@@ -6742,6 +6910,14 @@
             if (tsA !== tsB) return tsB - tsA;
             return b.code - a.code;
         });
+        const visibleUids = new Set(items.map(pin => String(pin.uid)));
+        cpSelectedPinUids.forEach(uid => {
+            const pin = cpState.pins.find(item => String(item.uid) === uid);
+            if (!visibleUids.has(uid) || !cpCanEditOrDeletePin(pin)) cpSelectedPinUids.delete(uid);
+        });
+        cpVisibleSelectablePinUids = items
+            .filter(cpCanEditOrDeletePin)
+            .map(pin => String(pin.uid));
 
         document.getElementById('cpTotalStats').innerHTML = `
             <span class="df-chip">Tổng: ${items.length}</span>
@@ -6753,8 +6929,9 @@
         const tbody = document.getElementById('cpTableBody');
         const cardsEl = document.getElementById('cpMobileCards');
         if (!items.length) {
-            tbody.innerHTML = '<tr><td colspan="10" style="text-align:center;padding:20px;color:var(--text-muted);">Không có dữ liệu vị trí nhà thầu trong khoảng thời gian đã chọn.</td></tr>';
+            tbody.innerHTML = '<tr><td colspan="11" style="text-align:center;padding:20px;color:var(--text-muted);">Không có dữ liệu vị trí nhà thầu trong khoảng thời gian đã chọn.</td></tr>';
             if (cardsEl) cardsEl.innerHTML = '<div style="text-align:center;padding:24px;color:var(--text-muted);background:var(--card-bg);border-radius:12px;border:1px solid var(--border-color);">Không có dữ liệu vị trí nhà thầu trong khoảng thời gian đã chọn.</div>';
+            cpUpdateBulkSelectionUi();
             return;
         }
 
@@ -6772,6 +6949,7 @@
             const ownerDisplay = p.createdByName || p.createdBy || '—';
             const timeDisplay = p.createdAt || cpGetPinWorkDateDisplay(p) || '—';
             return `<tr>
+                <td>${canEdit ? `<input type="checkbox" class="cp-pin-select" data-cpuid="${escAttr(p.uid)}" aria-label="Chọn ${escAttr(cpFormatPinLabel(p, dr))}" ${cpSelectedPinUids.has(String(p.uid)) ? 'checked' : ''} ${cpBulkActionRunning ? 'disabled' : ''}>` : ''}</td>
                 <td><strong>${esc(cpFormatPinLabel(p, dr))}</strong><br><small style="color:var(--text-muted);">${tLabel}</small></td>
                 <td>${firstImg ? `<img class="df-thumb" src="${firstImg}" alt="">` : '—'}</td>
                 <td><span class="df-chip ${DF_STATUS_CLS[p.status] || 's-open'}">${esc(CP_STATUS_LABELS[p.status] || p.status)}</span></td>
@@ -6801,7 +6979,8 @@
                     : esc(p.category);
                 const ownerDisplay = p.createdByName || p.createdBy || '';
                 const timeDisplay = p.createdAt || cpGetPinWorkDateDisplay(p) || '';
-                return `<div class="df-card" style="border-left:4px solid ${coBg};" onclick="cpOpenPin('${escAttr(p.uid)}')">
+                return `<div class="df-card" style="border-left:4px solid ${coBg};" onclick="if (!event.target.closest('.cp-pin-select')) cpOpenPin('${escAttr(p.uid)}')">
+                    ${canEdit ? `<input type="checkbox" class="cp-pin-select" data-cpuid="${escAttr(p.uid)}" aria-label="Chọn ${escAttr(cpFormatPinLabel(p, dr))}" ${cpSelectedPinUids.has(String(p.uid)) ? 'checked' : ''} ${cpBulkActionRunning ? 'disabled' : ''}>` : ''}
                     ${thumbHtml}
                     <div class="df-card-body">
                         <div class="df-card-top">
@@ -6816,6 +6995,7 @@
                 </div>`;
             }).join('');
         }
+        cpUpdateBulkSelectionUi();
     }
 
     function cpRenderAll() {
@@ -7314,6 +7494,12 @@
                     record = existing;
                 }
 
+                if (record.workDate) {
+                    if (cpState.dateFrom && record.workDate < cpState.dateFrom) cpState.dateFrom = record.workDate;
+                    if (cpState.dateTo && record.workDate > cpState.dateTo) cpState.dateTo = record.workDate;
+                    cpSyncDateInputsUI();
+                }
+
                 cpSaveLocal();
                 document.getElementById('cpModal').hidden = true;
                 cpEditing = null;
@@ -7374,6 +7560,22 @@
                 }
                 cpRenderAll();
             });
+        });
+
+        document.getElementById('cpTableBody').addEventListener('change', cpHandlePinSelectionChange);
+        document.getElementById('cpMobileCards').addEventListener('change', cpHandlePinSelectionChange);
+        document.getElementById('cpSelectAllVisible').addEventListener('change', e => {
+            cpVisibleSelectablePinUids.forEach(uid => {
+                if (e.target.checked) cpSelectedPinUids.add(uid);
+                else cpSelectedPinUids.delete(uid);
+            });
+            cpUpdateBulkSelectionUi();
+        });
+        document.getElementById('cpBulkCloseBtn').addEventListener('click', () => cpRunBulkAction('close'));
+        document.getElementById('cpBulkDeleteBtn').addEventListener('click', () => cpRunBulkAction('delete'));
+        document.getElementById('cpBulkClearBtn').addEventListener('click', () => {
+            cpSelectedPinUids.clear();
+            cpUpdateBulkSelectionUi();
         });
 
         document.getElementById('cpExportPdfBtn').addEventListener('click', () => {
