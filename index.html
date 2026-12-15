@@ -1360,15 +1360,208 @@
             }
         }
 
-        /* Print PDF cho Defect */
+        /* Bảng chọn màu theo nhà thầu trong tab Defect */
+        .df-contractor-colors-bar {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            padding: 10px 14px;
+            border-radius: 8px;
+            margin-bottom: 14px;
+            box-shadow: var(--shadow-soft);
+        }
+        .df-cc-title {
+            font-size: 12px;
+            font-weight: 700;
+            color: var(--text-muted);
+            margin-right: 4px;
+            white-space: nowrap;
+        }
+        .df-cc-item {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: var(--card-soft);
+            border: 1px solid var(--border-color);
+            border-radius: 999px;
+            padding: 3px 10px 3px 5px;
+            font-size: 12px;
+            font-weight: 700;
+            color: var(--text-main);
+            cursor: pointer;
+            transition: border-color 0.15s, background 0.15s;
+        }
+        .df-cc-item:hover, .df-cc-item.active {
+            border-color: var(--accent-color);
+            background: var(--hover-color);
+        }
+        .df-cc-swatch {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            border: 1.5px solid #fff;
+            flex-shrink: 0;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.35);
+        }
+        .df-cc-caret {
+            font-size: 10px;
+            color: var(--text-muted);
+            margin-left: 1px;
+        }
+
+        /* Bảng chọn màu dạng Theme Colors & Standard Colors */
+        #dfColorPickerPopover {
+            position: fixed;
+            z-index: 1550;
+            background: #f3f4f6;
+            color: #1f2937;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            box-shadow: 0 14px 34px rgba(0, 0, 0, 0.45);
+            padding: 8px 10px 10px 10px;
+            width: 248px;
+            user-select: none;
+        }
+        #dfColorPickerPopover[hidden] {
+            display: none !important;
+        }
+        .df-cp-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 12px;
+            font-weight: 700;
+            color: #374151;
+            background: #e5e7eb;
+            margin: -8px -10px 8px -10px;
+            padding: 6px 10px;
+            border-radius: 7px 7px 0 0;
+            border-bottom: 1px solid #d1d5db;
+        }
+        .df-cp-section-title {
+            font-size: 12px;
+            font-weight: 700;
+            color: #374151;
+            background: #e5e7eb;
+            margin: 6px -10px 7px -10px;
+            padding: 4px 10px;
+            border-top: 1px solid #d1d5db;
+            border-bottom: 1px solid #d1d5db;
+        }
+        .df-cp-grid-10 {
+            display: grid;
+            grid-template-columns: repeat(10, 1fr);
+            gap: 4px;
+        }
+        .df-cp-shades {
+            display: grid;
+            grid-template-columns: repeat(10, 1fr);
+            gap: 4px;
+            margin-top: 5px;
+        }
+        .df-cp-shade-col {
+            display: flex;
+            flex-direction: column;
+            gap: 0;
+            border: 1px solid #d1d5db;
+            background: #fff;
+        }
+        .df-cp-cell {
+            width: 100%;
+            height: 18px;
+            border: 1px solid #d1d5db;
+            padding: 0;
+            cursor: pointer;
+            transition: transform 0.08s ease, box-shadow 0.08s ease;
+        }
+        .df-cp-shade-col .df-cp-cell {
+            border: none;
+            height: 16px;
+        }
+        .df-cp-cell:hover {
+            transform: scale(1.18);
+            box-shadow: 0 0 0 1.5px #f97316, 0 2px 6px rgba(0,0,0,0.35);
+            z-index: 2;
+            position: relative;
+        }
+        .df-cp-cell.selected {
+            box-shadow: 0 0 0 2px #ea580c;
+            z-index: 2;
+            position: relative;
+        }
+        .df-cp-footer {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 6px;
+            margin-top: 8px;
+            padding-top: 7px;
+            border-top: 1px solid #d1d5db;
+        }
+        .df-cp-more-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: #ffffff;
+            border: 1px solid #cbd5e1;
+            color: #1f2937;
+            border-radius: 5px;
+            padding: 4px 8px;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        .df-cp-more-btn:hover {
+            background: #e5e7eb;
+        }
+        .df-contractor-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 3px 9px;
+            border-radius: 999px;
+            font-size: 12px;
+            font-weight: 700;
+            color: #fff;
+            white-space: nowrap;
+        }
+        .df-pin.s-done {
+            opacity: 0.78;
+        }
+
+        /* Print PDF cho Defect (Giữ nguyên màu sắc khi xuất PDF) */
         #dfPrintRoot { display: none; }
         @media print {
+            * {
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+                color-adjust: exact !important;
+            }
             body > *:not(#dfPrintRoot) { display: none !important; }
             #dfPrintRoot {
                 display: block !important;
                 background: #fff !important;
                 color: #111 !important;
-                padding: 10mm;
+                padding: 8mm;
+            }
+            .df-print-legend {
+                display: flex;
+                flex-wrap: wrap;
+                gap: 8px;
+                margin-bottom: 10px;
+            }
+            .df-print-legend-item {
+                display: inline-flex;
+                align-items: center;
+                gap: 5px;
+                padding: 3px 9px;
+                border-radius: 999px;
+                font-size: 11px;
+                font-weight: 700;
+                border: 1px solid #cbd5e1;
             }
             .df-print-map {
                 position: relative;
@@ -1386,17 +1579,51 @@
                 font-weight: bold;
                 padding: 2px 5px;
                 border-radius: 999px;
-                border: 1px solid #fff;
+                border: 1.5px solid #fff;
+                white-space: nowrap;
+            }
+            .df-print-pin.pin-circle {
+                transform: translate(-50%, -50%);
+                border-radius: 50%;
+                width: 22px;
+                height: 22px;
+                padding: 0;
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+            }
+            .df-print-text-tag {
+                position: absolute;
+                transform: translate(-50%, -50%);
+                font-size: 10px;
+                font-weight: 800;
+                padding: 2px 6px;
+                border-radius: 4px;
+                border: 1.5px solid #dc2626;
+                white-space: nowrap;
             }
             .df-print-table {
                 width: 100%;
                 border-collapse: collapse;
-                font-size: 12px;
+                font-size: 11px;
             }
-            .df-print-table th, .df-print-table td {
+            .df-print-table th {
+                background: #f1f5f9 !important;
+                border: 1px solid #999;
+                padding: 6px 8px;
+                color: #0f172a !important;
+            }
+            .df-print-table td {
                 border: 1px solid #999;
                 padding: 6px 8px;
                 color: #111 !important;
+            }
+            .df-print-badge {
+                display: inline-block;
+                padding: 2px 7px;
+                border-radius: 999px;
+                font-weight: 700;
+                font-size: 10px;
             }
         }
 
@@ -1971,6 +2198,8 @@
         <button type="button" id="dfExportPdfBtn" class="defect-btn">📄 In / Xuất PDF</button>
     </div>
 
+    <div id="dfContractorColorsBar" class="df-contractor-colors-bar"></div>
+
     <div id="dfViewport" class="defect-viewport">
         <div class="df-fs-top-bar">
             <div id="dfFsFloatingTools" class="df-fs-floating-tools">
@@ -2204,6 +2433,9 @@
 
 <!-- KHUNG IN PDF DEFECT -->
 <div id="dfPrintRoot"></div>
+
+<!-- POPOVER BẢNG CHỌN MÀU NHÀ THẦU -->
+<div id="dfColorPickerPopover" hidden></div>
 
 <!-- KHUNG XEM NHANH KHI RÊ CHUỘT VÀO ẢNH -->
 <div id="dfHoverPreview" aria-hidden="true">
@@ -3266,6 +3498,231 @@
     const DF_QUICK = ['Trầy kính', 'Trầy khung nhôm', 'Trầy đá', 'Mẻ cạnh', 'Lòi keo', 'Dính keo', 'Nứt hở', 'Hở khe', 'Dơ bẩn', 'Sơn xấu', 'Tróc sơn', 'Thiếu phụ kiện', 'Làm lại'];
     const DF_STATUS_CLS = { 'Open': 's-open', 'In Progress': 's-prog', 'Closed': 's-done' };
     const DF_STATUS_COLOR = { 'Open': '#ef4444', 'In Progress': '#f59e0b', 'Closed': '#10b981' };
+    const DF_ALL_CONTRACTORS = ['BẢN VIỆT', 'VIỆT ANH', 'NHẬT KHOA', 'THÁI LONG', 'CAO TRUNG NGHĨA', 'HƯNG GIA TUỆ', 'RIC'];
+    const DF_DEFAULT_CONTRACTOR_COLORS = {
+        'BẢN VIỆT': '#ef4444',
+        'VIỆT ANH': '#2563eb',
+        'NHẬT KHOA': '#10b981',
+        'THÁI LONG': '#f59e0b',
+        'CAO TRUNG NGHĨA': '#8b5cf6',
+        'HƯNG GIA TUỆ': '#ec4899',
+        'RIC': '#06b6d4'
+    };
+    const DF_EXTRA_PALETTE = ['#ea580c', '#14b8a6', '#6366f1', '#84cc16', '#f43f5e', '#0284c7'];
+    let dfContractorColors = { ...DF_DEFAULT_CONTRACTOR_COLORS };
+
+    function dfLoadContractorColors() {
+        try {
+            const raw = localStorage.getItem('gma_defect_contractor_colors');
+            if (raw) {
+                const parsed = JSON.parse(raw);
+                if (parsed && typeof parsed === 'object') {
+                    dfContractorColors = { ...DF_DEFAULT_CONTRACTOR_COLORS, ...parsed };
+                }
+            }
+        } catch (e) {}
+    }
+
+    function dfSaveContractorColors() {
+        try {
+            localStorage.setItem('gma_defect_contractor_colors', JSON.stringify(dfContractorColors));
+        } catch (e) {}
+    }
+
+    function dfGetContrastText(hex) {
+        const clean = String(hex || '').replace('#', '');
+        if (clean.length !== 6) return '#ffffff';
+        const r = parseInt(clean.slice(0, 2), 16);
+        const g = parseInt(clean.slice(2, 4), 16);
+        const b = parseInt(clean.slice(4, 6), 16);
+        const yiq = ((r * 299) + (g * 587) + (b * 114)) / 1000;
+        return yiq >= 155 ? '#0f172a' : '#ffffff';
+    }
+
+    function dfHexToRgba(hex, alpha) {
+        const clean = String(hex || '').replace('#', '');
+        if (clean.length !== 6) return `rgba(239, 68, 68, ${alpha})`;
+        const r = parseInt(clean.slice(0, 2), 16);
+        const g = parseInt(clean.slice(2, 4), 16);
+        const b = parseInt(clean.slice(4, 6), 16);
+        return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+    }
+
+    function dfGetContractorColor(contractor, status) {
+        const key = String(contractor || '').trim().toUpperCase();
+        if (key) {
+            if (!dfContractorColors[key]) {
+                const idx = Object.keys(dfContractorColors).length % DF_EXTRA_PALETTE.length;
+                dfContractorColors[key] = DF_EXTRA_PALETTE[idx];
+            }
+            return dfContractorColors[key];
+        }
+        return DF_STATUS_COLOR[status] || '#ef4444';
+    }
+
+    const DF_THEME_TOP_COLORS = [
+        '#ffffff', '#000000', '#eeece1', '#1f497d', '#4f81bd',
+        '#c0504d', '#9bbb59', '#8064a2', '#4bacc6', '#f79646'
+    ];
+    const DF_THEME_SHADE_COLS = [
+        ['#f2f2f2', '#d8d8d8', '#bfbfbf', '#a5a5a5', '#7f7f7f'],
+        ['#7f7f7f', '#595959', '#3f3f3f', '#262626', '#0c0c0c'],
+        ['#ddd9c3', '#c4bd97', '#938953', '#494429', '#1d1b10'],
+        ['#c6d9f0', '#8db3e2', '#548dd4', '#17365d', '#0f243e'],
+        ['#dbe5f1', '#b8cce4', '#95b3d7', '#366092', '#244062'],
+        ['#f2dcdb', '#e5b9b7', '#d99694', '#953734', '#632423'],
+        ['#ebf1dd', '#d7e3bc', '#c3d69b', '#76923c', '#4f6128'],
+        ['#e5e0ec', '#ccc1d9', '#b2a2c7', '#5f497a', '#3f3151'],
+        ['#dbeef3', '#b7dde8', '#92cddc', '#31859b', '#205867'],
+        ['#fdeada', '#fbd5b5', '#fac08f', '#e36c09', '#974806']
+    ];
+    const DF_STANDARD_COLORS = [
+        '#c00000', '#ff0000', '#ffc000', '#ffff00', '#92d050',
+        '#00b050', '#00b0f0', '#0070c0', '#002060', '#7030a0'
+    ];
+    let dfActiveColorContractor = '';
+
+    function dfCloseColorPopover() {
+        const pop = document.getElementById('dfColorPickerPopover');
+        if (pop) pop.hidden = true;
+        dfActiveColorContractor = '';
+        document.querySelectorAll('.df-cc-item.active').forEach(el => el.classList.remove('active'));
+    }
+
+    function dfApplyContractorColor(contractor, hexColor) {
+        if (!contractor || !hexColor) return;
+        dfContractorColors[contractor] = hexColor;
+        dfSaveContractorColors();
+        dfRenderContractorColorsBar();
+        dfRenderAll();
+    }
+
+    function dfOpenColorPopover(contractor, anchorBtn) {
+        const pop = document.getElementById('dfColorPickerPopover');
+        if (!pop) return;
+
+        if (!pop.hidden && dfActiveColorContractor === contractor) {
+            dfCloseColorPopover();
+            return;
+        }
+
+        dfActiveColorContractor = contractor;
+        document.querySelectorAll('.df-cc-item').forEach(el => {
+            el.classList.toggle('active', el.dataset.contractor === contractor);
+        });
+
+        const currentHex = String(dfGetContractorColor(contractor)).toLowerCase();
+        const renderCell = hex => {
+            const isSel = hex.toLowerCase() === currentHex ? ' selected' : '';
+            return `<button type="button" class="df-cp-cell${isSel}" data-hex="${hex}" style="background:${hex};" title="${hex.toUpperCase()}"></button>`;
+        };
+
+        const themeTopHtml = `<div class="df-cp-grid-10">${DF_THEME_TOP_COLORS.map(renderCell).join('')}</div>`;
+        const themeShadesHtml = `<div class="df-cp-shades">` +
+            DF_THEME_SHADE_COLS.map(col => `<div class="df-cp-shade-col">${col.map(renderCell).join('')}</div>`).join('') +
+            `</div>`;
+        const standardHtml = `<div class="df-cp-grid-10">${DF_STANDARD_COLORS.map(renderCell).join('')}</div>`;
+
+        pop.innerHTML = `
+            <div class="df-cp-header">
+                <span>Theme Colors · ${esc(contractor)}</span>
+                <button type="button" id="dfCpCloseBtn" style="border:none;background:transparent;cursor:pointer;font-weight:700;color:#4b5563;">✕</button>
+            </div>
+            ${themeTopHtml}
+            ${themeShadesHtml}
+            <div class="df-cp-section-title">Standard Colors</div>
+            ${standardHtml}
+            <div class="df-cp-footer">
+                <button type="button" id="dfCpDefaultBtn" class="df-cp-more-btn" title="Về màu mặc định của nhà thầu này">↺ Mặc định</button>
+                <label class="df-cp-more-btn" style="margin:0;">
+                    🎨 Màu khác...
+                    <input type="color" id="dfCpCustomInput" value="${escAttr(currentHex)}" style="width:0;height:0;opacity:0;position:absolute;">
+                </label>
+            </div>
+        `;
+
+        pop.hidden = false;
+        const rect = anchorBtn.getBoundingClientRect();
+        const popW = pop.offsetWidth || 248;
+        const popH = pop.offsetHeight || 265;
+        let left = rect.left;
+        let top = rect.bottom + 6;
+        if (left + popW > window.innerWidth - 10) left = Math.max(10, window.innerWidth - popW - 10);
+        if (top + popH > window.innerHeight - 10) top = Math.max(10, rect.top - popH - 6);
+        pop.style.left = left + 'px';
+        pop.style.top = top + 'px';
+
+        pop.querySelectorAll('.df-cp-cell').forEach(cell => {
+            cell.addEventListener('click', () => {
+                dfApplyContractorColor(contractor, cell.dataset.hex);
+                dfCloseColorPopover();
+            });
+        });
+
+        document.getElementById('dfCpCloseBtn')?.addEventListener('click', dfCloseColorPopover);
+
+        document.getElementById('dfCpDefaultBtn')?.addEventListener('click', () => {
+            const defCol = DF_DEFAULT_CONTRACTOR_COLORS[contractor] || '#ef4444';
+            dfApplyContractorColor(contractor, defCol);
+            dfCloseColorPopover();
+        });
+
+        const customInp = document.getElementById('dfCpCustomInput');
+        customInp?.addEventListener('input', e => {
+            dfApplyContractorColor(contractor, e.target.value);
+        });
+        customInp?.addEventListener('change', () => {
+            dfCloseColorPopover();
+        });
+    }
+
+    function dfRenderContractorColorsBar() {
+        const bar = document.getElementById('dfContractorColorsBar');
+        if (!bar) return;
+        const allNames = new Set(DF_ALL_CONTRACTORS);
+        dfState.defects.forEach(d => {
+            const c = String(d.contractor || '').trim().toUpperCase();
+            if (c) allNames.add(c);
+        });
+        const list = Array.from(allNames);
+        bar.innerHTML = `<span class="df-cc-title">🎨 Màu nhà thầu:</span>` +
+            list.map(name => {
+                const color = dfGetContractorColor(name);
+                const isAct = dfActiveColorContractor === name ? ' active' : '';
+                return `<button type="button" class="df-cc-item${isAct}" data-contractor="${escAttr(name)}" title="Bấm để chọn bảng màu cho ${escAttr(name)}">
+                    <span class="df-cc-swatch" style="background:${escAttr(color)};"></span>
+                    <span>${esc(name)}</span>
+                    <span class="df-cc-caret">▾</span>
+                </button>`;
+            }).join('') +
+            `<button type="button" id="dfResetContractorColorsBtn" class="defect-btn" style="padding:4px 10px;font-size:12px;margin-left:auto;" title="Khôi phục màu mặc định">↺ Mặc định</button>`;
+
+        bar.querySelectorAll('.df-cc-item').forEach(btn => {
+            btn.addEventListener('click', e => {
+                e.stopPropagation();
+                dfOpenColorPopover(btn.dataset.contractor, btn);
+            });
+        });
+
+        document.getElementById('dfResetContractorColorsBtn')?.addEventListener('click', () => {
+            dfCloseColorPopover();
+            dfContractorColors = { ...DF_DEFAULT_CONTRACTOR_COLORS };
+            dfSaveContractorColors();
+            dfRenderContractorColorsBar();
+            dfRenderAll();
+        });
+    }
+
+    document.addEventListener('click', e => {
+        const pop = document.getElementById('dfColorPickerPopover');
+        if (!pop || pop.hidden) return;
+        if (!pop.contains(e.target) && !e.target.closest('.df-cc-item')) {
+            dfCloseColorPopover();
+        }
+    });
+    document.addEventListener('keydown', e => {
+        if (e.key === 'Escape') dfCloseColorPopover();
+    });
     const DF_TOOL_HINTS = {
         pin: 'Chạm hoặc click vào vị trí có lỗi để đặt ghim điểm',
         circle: 'Chạm hoặc click vào vị trí có lỗi để đặt ghim tròn',
@@ -3772,6 +4229,7 @@
                 dfState.currentDrawingId = dfState.drawings[0].id;
             }
             dfSaveLocal();
+            dfRenderContractorColorsBar();
             dfRenderAll();
             requestAnimationFrame(() => dfRenderAll());
             dfSetSyncStatus(`✅ Đã đồng bộ Sheet (${dfState.drawings.length} mặt bằng · ${dfState.defects.length} lỗi)`);
@@ -3939,7 +4397,7 @@
         if (!['arrow', 'rect', 'line'].includes(type)) return '';
         const x1 = Number(item.x), y1 = Number(item.y);
         const x2 = Number(item.x2 ?? x1), y2 = Number(item.y2 ?? y1);
-        const color = isPreview ? '#2563eb' : (DF_STATUS_COLOR[item.status] || '#ef4444');
+        const color = isPreview ? '#2563eb' : dfGetContractorColor(item.contractor, item.status);
         const sw = 0.35 * invScale;
         const uidAttr = isPreview ? '' : `data-uid="${escAttr(item.uid)}" class="df-shape-group"`;
 
@@ -4059,24 +4517,28 @@
             const type = d.pinType || 'pin';
             const cls = DF_STATUS_CLS[d.status] || 's-open';
             const codeTxt = dfPad(d.code);
+            const pinBg = dfGetContractorColor(d.contractor, d.status);
+            const pinFg = dfGetContrastText(pinBg);
+            const titleTip = `${dfFormatDefectLabel(d, current)}${d.contractor ? ' · ' + d.contractor : ''} (${d.status})`;
             if (type === 'circle') {
-                return `<button type="button" class="df-pin pin-circle ${cls}" style="left:${+d.x}%;top:${+d.y}%" data-uid="${escAttr(d.uid)}">${codeTxt}</button>`;
+                return `<button type="button" title="${escAttr(titleTip)}" class="df-pin pin-circle ${cls}" style="left:${+d.x}%;top:${+d.y}%;background:${pinBg};color:${pinFg};" data-uid="${escAttr(d.uid)}">${codeTxt}</button>`;
             }
             if (type === 'text') {
                 const label = d.description ? `#${codeTxt}: ${d.description}` : `#${codeTxt}`;
-                return `<button type="button" class="df-text-tag ${cls}" style="left:${+d.x}%;top:${+d.y}%" data-uid="${escAttr(d.uid)}">${esc(label)}</button>`;
+                const tagBg = dfHexToRgba(pinBg, 0.18);
+                return `<button type="button" title="${escAttr(titleTip)}" class="df-text-tag ${cls}" style="left:${+d.x}%;top:${+d.y}%;background:${tagBg};border-color:${pinBg};color:#0f172a;" data-uid="${escAttr(d.uid)}">${esc(label)}</button>`;
             }
             if (type === 'arrow') {
                 const lx = d.x2 != null ? d.x2 : d.x;
                 const ly = d.y2 != null ? d.y2 : d.y;
-                return `<button type="button" class="df-pin ${cls}" style="left:${+lx}%;top:${+ly}%" data-uid="${escAttr(d.uid)}">${codeTxt}</button>`;
+                return `<button type="button" title="${escAttr(titleTip)}" class="df-pin ${cls}" style="left:${+lx}%;top:${+ly}%;background:${pinBg};color:${pinFg};" data-uid="${escAttr(d.uid)}">${codeTxt}</button>`;
             }
             if (type === 'rect' || type === 'line') {
                 const lx = Math.min(Number(d.x), Number(d.x2 ?? d.x));
                 const ly = Math.min(Number(d.y), Number(d.y2 ?? d.y));
-                return `<button type="button" class="df-pin ${cls}" style="left:${lx}%;top:${ly}%" data-uid="${escAttr(d.uid)}">${codeTxt}</button>`;
+                return `<button type="button" title="${escAttr(titleTip)}" class="df-pin ${cls}" style="left:${lx}%;top:${ly}%;background:${pinBg};color:${pinFg};" data-uid="${escAttr(d.uid)}">${codeTxt}</button>`;
             }
-            return `<button type="button" class="df-pin ${cls}" style="left:${+d.x}%;top:${+d.y}%" data-uid="${escAttr(d.uid)}">${codeTxt}</button>`;
+            return `<button type="button" title="${escAttr(titleTip)}" class="df-pin ${cls}" style="left:${+d.x}%;top:${+d.y}%;background:${pinBg};color:${pinFg};" data-uid="${escAttr(d.uid)}">${codeTxt}</button>`;
         }).join('');
 
         dfRenderOverlaySvg();
@@ -4139,6 +4601,11 @@
             const btnLabel = !inScope ? '👁️ Xem' : (dfCanManagePlanAndPin() ? '✏️ Sửa / Đánh giá' : '📸 Đóng lỗi');
             const firstImg = (d.photosBefore && d.photosBefore[0]) || (d.photosAfter && d.photosAfter[0]) || '';
             const tLabel = DF_TYPE_LABELS[d.pinType || 'pin'] || '📍 Ghim điểm';
+            const coBg = d.contractor ? dfGetContractorColor(d.contractor, d.status) : '';
+            const coFg = coBg ? dfGetContrastText(coBg) : '';
+            const coHtml = d.contractor
+                ? `<span class="df-contractor-badge" style="background:${coBg};color:${coFg};">${esc(d.contractor)}</span>`
+                : '—';
             return `<tr>
                 <td><strong>${esc(dfFormatDefectLabel(d, dr))}</strong><br><small style="color:var(--text-muted);">${tLabel}</small></td>
                 <td>${firstImg ? `<img class="df-thumb" src="${firstImg}" alt="">` : '—'}</td>
@@ -4146,7 +4613,7 @@
                 <td><strong>${esc(dr ? dr.name : 'Chưa gắn mặt bằng')}</strong><br><small style="color:var(--text-muted);">${esc(d.area)}</small></td>
                 <td>${esc(d.category)}</td>
                 <td>${esc(d.description)}</td>
-                <td>${esc(d.contractor || '—')}</td>
+                <td>${coHtml}</td>
                 <td>${d.deadline ? formatDate(d.deadline) : '—'}</td>
                 <td><button type="button" class="defect-btn" style="padding:4px 10px;" onclick="dfOpenDefect('${escAttr(d.uid)}')">${btnLabel}</button></td>
             </tr>`;
@@ -4158,14 +4625,19 @@
                 const inScope = dfHasScopeAccess(dr ? dr.name : '', d.area, d.contractor);
                 const btnLabel = !inScope ? 'Xem' : (dfCanManagePlanAndPin() ? 'Đánh giá' : 'Đóng lỗi');
                 const firstImg = (d.photosBefore && d.photosBefore[0]) || (d.photosAfter && d.photosAfter[0]) || '';
+                const coBg = dfGetContractorColor(d.contractor, d.status);
+                const coFg = dfGetContrastText(coBg);
                 const thumbHtml = firstImg
                     ? `<img class="df-card-thumb" src="${firstImg}" alt="">`
-                    : `<div class="df-card-thumb">📍</div>`;
-                return `<div class="df-card" onclick="dfOpenDefect('${escAttr(d.uid)}')">
+                    : `<div class="df-card-thumb" style="background:${coBg};color:${coFg};font-weight:800;font-size:13px;">${esc(dfPad(d.code))}</div>`;
+                const coTag = d.contractor
+                    ? `<span class="df-contractor-badge" style="background:${coBg};color:${coFg};padding:1px 7px;font-size:11px;">${esc(d.contractor)}</span>`
+                    : esc(d.category);
+                return `<div class="df-card" style="border-left:4px solid ${coBg};" onclick="dfOpenDefect('${escAttr(d.uid)}')">
                     ${thumbHtml}
                     <div class="df-card-body">
                         <div class="df-card-top">
-                            <span class="df-card-code">${esc(dfFormatDefectLabel(d, dr))} · ${esc(d.contractor || d.category)}</span>
+                            <span class="df-card-code">${esc(dfFormatDefectLabel(d, dr))} ${coTag}</span>
                             <span class="df-chip ${DF_STATUS_CLS[d.status] || 's-open'}">${esc(d.status)}</span>
                         </div>
                         <div class="df-card-desc">${esc(d.description || 'Chưa có mô tả lỗi')}</div>
@@ -4339,6 +4811,8 @@
 
     function initDefectModule() {
         dfLoadLocal();
+        dfLoadContractorColors();
+        dfRenderContractorColorsBar();
         document.getElementById('dfFullscreenBtn')?.addEventListener('click', () => dfToggleFullscreen());
         document.getElementById('dfToolbarFullscreenBtn')?.addEventListener('click', () => dfToggleFullscreen());
         document.querySelectorAll('.df-fs-tool').forEach(btn => {
@@ -5096,16 +5570,39 @@
             const svgMarkup = items.map(d => dfBuildShapeSvg(d, 1.2, false)).join('');
             const pinsMarkup = items.filter(d => d.x !== '' && d.x != null).map(d => {
                 const type = d.pinType || 'pin';
+                const pinBg = dfGetContractorColor(d.contractor, d.status);
+                const pinFg = dfGetContrastText(pinBg);
                 const lx = type === 'arrow' ? (d.x2 ?? d.x) : (['rect', 'line'].includes(type) ? Math.min(d.x, d.x2 ?? d.x) : d.x);
                 const ly = type === 'arrow' ? (d.y2 ?? d.y) : (['rect', 'line'].includes(type) ? Math.min(d.y, d.y2 ?? d.y) : d.y);
-                const label = type === 'text' && d.description ? `#${dfPad(d.code)}: ${esc(d.description)}` : `#${dfPad(d.code)}`;
-                return `<span class="df-print-pin" style="left:${lx}%;top:${ly}%">${label}</span>`;
+                const codeTxt = dfPad(d.code);
+                if (type === 'circle') {
+                    return `<span class="df-print-pin pin-circle" style="left:${lx}%;top:${ly}%;background:${pinBg};color:${pinFg};">${codeTxt}</span>`;
+                }
+                if (type === 'text') {
+                    const label = d.description ? `#${codeTxt}: ${esc(d.description)}` : `#${codeTxt}`;
+                    return `<span class="df-print-text-tag" style="left:${lx}%;top:${ly}%;background:${dfHexToRgba(pinBg, 0.2)};border-color:${pinBg};color:#0f172a;">${label}</span>`;
+                }
+                return `<span class="df-print-pin" style="left:${lx}%;top:${ly}%;background:${pinBg};color:${pinFg};">#${codeTxt}</span>`;
             }).join('');
+
+            const legendContractors = Array.from(new Set(
+                items.map(d => String(d.contractor || '').trim().toUpperCase()).filter(Boolean)
+            ));
+            const legendList = legendContractors.length ? legendContractors : DF_ALL_CONTRACTORS;
+            const legendHtml = `<div class="df-print-legend">` +
+                legendList.map(co => {
+                    const bg = dfGetContractorColor(co);
+                    const fg = dfGetContrastText(bg);
+                    const count = items.filter(d => String(d.contractor || '').trim().toUpperCase() === co).length;
+                    return `<span class="df-print-legend-item" style="background:${bg};color:${fg};border-color:${bg};">${esc(co)} (${count})</span>`;
+                }).join('') +
+            `</div>`;
 
             const scopeTitle = [dfState.currentTower, dfState.currentFloor].filter(Boolean).join(' - ');
             printRoot.innerHTML = `
-                <h2>BÁO CÁO DEFECT CÔNG TRƯỜNG (${getTodayString()})${scopeTitle ? ` — ${esc(scopeTitle)}` : ''}</h2>
-                ${current ? `<h3>Mặt bằng: ${esc(current.name)}</h3>
+                <h2 style="margin:0 0 8px 0;">BÁO CÁO DEFECT CÔNG TRƯỜNG (${getTodayString()})${scopeTitle ? ` — ${esc(scopeTitle)}` : ''}</h2>
+                ${legendHtml}
+                ${current ? `<h3 style="margin:6px 0 8px 0;">Mặt bằng: ${esc(current.name)}</h3>
                 <div class="df-print-map">
                     <img src="${current.url}">
                     <svg viewBox="0 0 100 100" preserveAspectRatio="none" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;">${svgMarkup}</svg>
@@ -5114,10 +5611,23 @@
                 <table class="df-print-table">
                     <thead><tr><th>Mã</th><th>Dạng ghim</th><th>Trạng thái</th><th>Vị trí</th><th>Hạng mục</th><th>Mô tả lỗi</th><th>Nhà thầu</th><th>Hạn</th></tr></thead>
                     <tbody>
-                        ${items.map(d => `<tr>
-                            <td>${esc(dfFormatDefectLabel(d, current))}</td><td>${esc(DF_TYPE_LABELS[d.pinType || 'pin'])}</td><td>${esc(d.status)}</td><td>${esc(d.area)}</td>
-                            <td>${esc(d.category)}</td><td>${esc(d.description)}</td><td>${esc(d.contractor)}</td><td>${formatDate(d.deadline)}</td>
-                        </tr>`).join('')}
+                        ${items.map(d => {
+                            const coBg = d.contractor ? dfGetContractorColor(d.contractor, d.status) : '';
+                            const coFg = coBg ? dfGetContrastText(coBg) : '#111';
+                            const coCell = d.contractor
+                                ? `<span class="df-print-badge" style="background:${coBg};color:${coFg};">${esc(d.contractor)}</span>`
+                                : '—';
+                            return `<tr>
+                                <td><strong>${esc(dfFormatDefectLabel(d, current))}</strong></td>
+                                <td>${esc(DF_TYPE_LABELS[d.pinType || 'pin'])}</td>
+                                <td>${esc(d.status)}</td>
+                                <td>${esc(d.area)}</td>
+                                <td>${esc(d.category)}</td>
+                                <td>${esc(d.description)}</td>
+                                <td>${coCell}</td>
+                                <td>${formatDate(d.deadline)}</td>
+                            </tr>`;
+                        }).join('')}
                     </tbody>
                 </table>
             `;
