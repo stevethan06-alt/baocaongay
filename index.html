@@ -3916,6 +3916,8 @@
         if (!drawing) return [];
         const curId = String(drawing.id || '').trim();
         const selectedFloor = dfNormalizeFloorLabel(dfState.currentFloor);
+        const selectedContractor = (document.getElementById('dfFilterContractor')?.value || '').trim();
+        const selectedStatus = (document.getElementById('dfFilterStatus')?.value || '').trim();
 
         return dfState.defects.filter(d => {
             if (String(d.drawingId || '').trim() !== curId) return false;
@@ -3925,7 +3927,13 @@
             }
             if (selectedFloor) {
                 const dFloor = dfGetDefectFloor(d, drawing);
-                return dFloor === selectedFloor;
+                if (dFloor !== selectedFloor) return false;
+            }
+            if (selectedContractor && String(d.contractor || '').trim() !== selectedContractor) {
+                return false;
+            }
+            if (selectedStatus && String(d.status || '').trim() !== selectedStatus) {
+                return false;
             }
             return true;
         });
@@ -4543,10 +4551,14 @@
 
         dfRenderOverlaySvg();
 
+        const activeCoFilter = (document.getElementById('dfFilterContractor')?.value || '').trim();
+        const coBadge = activeCoFilter
+            ? `<span class="df-chip" style="background:${dfGetContractorColor(activeCoFilter)};color:${dfGetContrastText(dfGetContractorColor(activeCoFilter))};border-color:#fff;">🏢 ${esc(activeCoFilter)}</span>`
+            : '';
         const floorBadge = dfState.currentFloor
             ? `<span class="df-chip" style="border-color:var(--accent-color);color:var(--accent-color);">📍 ${esc(dfState.currentFloor)}</span>`
             : '';
-        statsEl.innerHTML = floorBadge + ['Open', 'In Progress', 'Closed'].map(st =>
+        statsEl.innerHTML = coBadge + floorBadge + ['Open', 'In Progress', 'Closed'].map(st =>
             `<span class="df-chip ${DF_STATUS_CLS[st]}">${st}: ${items.filter(d => d.status === st).length}</span>`
         ).join('');
     }
@@ -5558,9 +5570,11 @@
             });
         }
 
-        ['dfFilterSearch', 'dfFilterContractor', 'dfFilterStatus'].forEach(id => {
-            document.getElementById(id).addEventListener('input', dfRenderList);
-            document.getElementById(id).addEventListener('change', dfRenderList);
+        document.getElementById('dfFilterSearch').addEventListener('input', dfRenderList);
+        ['dfFilterContractor', 'dfFilterStatus'].forEach(id => {
+            document.getElementById(id).addEventListener('change', () => {
+                dfRenderAll();
+            });
         });
 
         document.getElementById('dfExportPdfBtn').addEventListener('click', () => {
