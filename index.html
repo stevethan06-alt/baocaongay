@@ -1625,6 +1625,69 @@
                 font-weight: 700;
                 font-size: 10px;
             }
+            .df-print-photos-section {
+                margin-top: 14px;
+                page-break-before: auto;
+            }
+            .df-print-photos-title {
+                font-size: 13px;
+                font-weight: 800;
+                margin: 12px 0 8px 0;
+                padding-bottom: 4px;
+                border-bottom: 1.5px solid #334155;
+                color: #0f172a !important;
+            }
+            .df-print-photos-grid {
+                display: grid;
+                grid-template-columns: repeat(2, 1fr);
+                gap: 10px;
+            }
+            .df-print-photo-card {
+                border: 1px solid #94a3b8;
+                border-radius: 6px;
+                padding: 7px;
+                background: #f8fafc !important;
+                break-inside: avoid;
+                page-break-inside: avoid;
+            }
+            .df-print-photo-card-head {
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+                gap: 6px;
+                margin-bottom: 4px;
+                font-size: 11px;
+            }
+            .df-print-photo-card-desc {
+                font-size: 10.5px;
+                color: #334155 !important;
+                margin-bottom: 6px;
+            }
+            .df-print-photo-imgs {
+                display: flex;
+                flex-wrap: wrap;
+                gap: 6px;
+            }
+            .df-print-photo-item {
+                flex: 1 1 46%;
+                min-width: 110px;
+                text-align: center;
+            }
+            .df-print-photo-item img {
+                width: 100%;
+                max-height: 155px;
+                object-fit: cover;
+                border: 1px solid #cbd5e1;
+                border-radius: 4px;
+                display: block;
+            }
+            .df-print-photo-item span {
+                display: block;
+                font-size: 9.5px;
+                font-weight: 700;
+                color: #475569 !important;
+                margin-top: 2px;
+            }
         }
 
         /* ===== CHẾ ĐỘ FULL MÀN HÌNH MẶT BẰNG DEFECT ===== */
@@ -5644,6 +5707,41 @@
                         }).join('')}
                     </tbody>
                 </table>
+                ${(() => {
+                    const itemsWithPhotos = items.filter(d => (d.photosBefore && d.photosBefore.length) || (d.photosAfter && d.photosAfter.length));
+                    if (!itemsWithPhotos.length) return '';
+                    return `
+                    <div class="df-print-photos-section">
+                        <div class="df-print-photos-title">HÌNH ẢNH HIỆN TRƯỜNG ĐÍNH KÈM (${itemsWithPhotos.length} lỗi có ảnh)</div>
+                        <div class="df-print-photos-grid">
+                            ${itemsWithPhotos.map(d => {
+                                const coBg = d.contractor ? dfGetContractorColor(d.contractor, d.status) : '#475569';
+                                const coFg = dfGetContrastText(coBg);
+                                const beforeImgs = (d.photosBefore || []).map((src, idx) => `
+                                    <div class="df-print-photo-item">
+                                        <img src="${src}" alt="">
+                                        <span>Trước xử lý${d.photosBefore.length > 1 ? ` (${idx + 1})` : ''}</span>
+                                    </div>
+                                `).join('');
+                                const afterImgs = (d.photosAfter || []).map((src, idx) => `
+                                    <div class="df-print-photo-item">
+                                        <img src="${src}" alt="">
+                                        <span>Sau khắc phục${d.photosAfter.length > 1 ? ` (${idx + 1})` : ''}</span>
+                                    </div>
+                                `).join('');
+                                return `
+                                <div class="df-print-photo-card">
+                                    <div class="df-print-photo-card-head">
+                                        <strong>${esc(dfFormatDefectLabel(d, current))} — ${esc(d.area || d.category || '')}</strong>
+                                        ${d.contractor ? `<span class="df-print-badge" style="background:${coBg};color:${coFg};">${esc(d.contractor)}</span>` : ''}
+                                    </div>
+                                    <div class="df-print-photo-card-desc">${esc(d.description || '—')} (${esc(d.status)})</div>
+                                    <div class="df-print-photo-imgs">${beforeImgs}${afterImgs}</div>
+                                </div>`;
+                            }).join('')}
+                        </div>
+                    </div>`;
+                })()}
             `;
             window.print();
         });
