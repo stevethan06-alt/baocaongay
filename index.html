@@ -151,9 +151,9 @@
         }
         .vc-toast .vc-toast-heard,
         .vc-toast .vc-toast-action {
-            white-space: normal;
-            overflow: visible;
-            text-overflow: clip;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
         }
 
         .vc-toast[hidden] {
@@ -2324,56 +2324,93 @@
         #ntbcWheelMenu {
             position: fixed;
             z-index: 1410;
-            width: 280px;
-            max-width: calc(100vw - 24px);
-            background: var(--card-bg);
+            border-radius: 50%;
+            background: radial-gradient(circle at 50% 50%, rgba(17,29,40,0.96) 0%, rgba(17,29,40,0.92) 62%, rgba(17,29,40,0.55) 100%);
             border: 2px solid var(--accent-color);
-            border-radius: 14px;
             box-shadow: 0 18px 42px rgba(0, 0, 0, 0.6);
-            padding: 10px;
+            touch-action: manipulation;
+            animation: ntbcWheelPop 0.14s ease-out;
         }
+        @keyframes ntbcWheelPop {
+            from { transform: scale(0.8); opacity: 0; }
+            to { transform: scale(1); opacity: 1; }
+        }
+        #ntbcWheelMenu[hidden] { display: none !important; }
         .ntbc-wheel-head {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
+            position: absolute;
+            left: 50%;
+            top: -14px;
+            transform: translateX(-50%);
+            z-index: 3;
+        }
+        .ntbc-wheel-head #ntbcWheelTitle { display: none; }
+        .ntbc-wheel-grid {
+            position: absolute;
+            inset: 0;
+        }
+        .ntbc-wheel-hub {
+            position: absolute;
+            left: 50%;
+            top: 50%;
+            transform: translate(-50%, -50%);
+            width: 92px;
+            height: 92px;
+            border-radius: 50%;
+            border: 2px solid var(--accent-color);
+            background: var(--accent-strong);
+            color: #fff;
             font-size: 12.5px;
             font-weight: 800;
-            color: var(--text-strong);
-            padding-bottom: 8px;
-            margin-bottom: 8px;
-            border-bottom: 1px solid var(--border-color);
+            line-height: 1.2;
+            padding: 6px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            cursor: default;
+            z-index: 2;
+            box-shadow: 0 0 0 4px rgba(56, 189, 248, 0.18);
         }
-        .ntbc-wheel-grid {
-            display: grid;
-            grid-template-columns: repeat(2, 1fr);
-            gap: 6px;
-            max-height: 280px;
-            overflow-y: auto;
-        }
+        .ntbc-wheel-hub.back { cursor: pointer; }
+        .ntbc-wheel-hub.back:hover { background: #0369a1; }
+        .ntbc-wheel-hub small { font-size: 10px; font-weight: 700; opacity: 0.85; margin-top: 2px; }
         .ntbc-wheel-item {
+            position: absolute;
+            transform: translate(-50%, -50%);
             display: flex;
             align-items: center;
-            gap: 6px;
+            justify-content: center;
+            gap: 5px;
             background: var(--card-soft);
-            border: 1px solid var(--border-color);
+            border: 1.5px solid var(--border-color);
             color: var(--text-main);
-            border-radius: 8px;
-            padding: 7px 8px;
-            font-size: 12px;
+            border-radius: 999px;
+            padding: 6px 9px;
+            font-size: 11.5px;
             font-weight: 700;
+            line-height: 1.15;
             cursor: pointer;
-            text-align: left;
-            transition: all 0.12s ease;
+            text-align: center;
+            transition: border-color 0.12s ease, background 0.12s ease, transform 0.12s ease;
+            z-index: 2;
         }
-        .ntbc-wheel-item:hover {
+        .ntbc-wheel-item:hover, .ntbc-wheel-item:active {
             border-color: var(--accent-color);
             background: var(--hover-color);
+            transform: translate(-50%, -50%) scale(1.07);
         }
         .ntbc-wheel-item .dot {
-            width: 12px;
-            height: 12px;
+            width: 11px;
+            height: 11px;
             border-radius: 50%;
             flex-shrink: 0;
+        }
+        .ntbc-wheel-item .lbl {
+            display: -webkit-box;
+            -webkit-line-clamp: 3;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
         }
 
         /* ===== GHI MẶT BẰNG THEO NGÀY & XEM THEO THỜI GIAN (TAB NHÀ THẦU BÁO CÁO) ===== */
@@ -5963,15 +6000,30 @@
 
     const ntbcTodayIso = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
     function ntbcFormatIsoVi(iso) { const m = String(iso || '').match(/^(\d{4})-(\d{2})-(\d{2})$/); return m ? `${m[3]}/${m[2]}/${m[1]}` : (iso || ''); }
+    // Chuẩn hóa MỌI kiểu giá trị ngày (Google Sheet hay trả về "2026-12-19T17:00:00.000Z",
+    // số serial, "20/12/2026 10:30"...) về dạng YYYY-MM-DD theo GIỜ ĐỊA PHƯƠNG.
+    function ntbcNormDateValue(v) {
+        if (v === null || v === undefined || v === '') return '';
+        const pad = n => String(n).padStart(2, '0');
+        const fromLocal = d => isNaN(d) ? '' : `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+        if (v instanceof Date) return fromLocal(v);
+        if (typeof v === 'number') {
+            if (v > 20000 && v < 80000) { const d = new Date(Math.round((v - 25569) * 86400000)); return isNaN(d) ? '' : `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}`; }
+            return fromLocal(new Date(v));
+        }
+        const s = String(v).trim();
+        if (!s) return '';
+        if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+        const mVi = s.match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+        if (mVi) return `${mVi[3]}-${pad(mVi[2])}-${pad(mVi[1])}`;
+        if (/^\d{4}-\d{2}-\d{2}[T ]/.test(s)) { const d = new Date(s); if (!isNaN(d)) return fromLocal(d); const m = s.match(/^(\d{4}-\d{2}-\d{2})/); return m ? m[1] : ''; }
+        if (/^\d{4}\/\d{1,2}\/\d{1,2}/.test(s)) { const m = s.match(/^(\d{4})\/(\d{1,2})\/(\d{1,2})/); return `${m[1]}-${pad(m[2])}-${pad(m[3])}`; }
+        const d = new Date(s);
+        return fromLocal(d);
+    }
     function ntbcParsePinDateIso(pin) {
         if (!pin) return '';
-        const wd = String(pin.workDate || '').trim();
-        if (/^\d{4}-\d{2}-\d{2}$/.test(wd)) return wd;
-        const mVi = String(pin.createdAt || '').match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/);
-        if (mVi) return `${mVi[3]}-${mVi[2].padStart(2, '0')}-${mVi[1].padStart(2, '0')}`;
-        const mIso = String(pin.createdAt || '').match(/(\d{4})-(\d{2})-(\d{2})/);
-        if (mIso) return `${mIso[1]}-${mIso[2]}-${mIso[3]}`;
-        return '';
+        return ntbcNormDateValue(pin.workDate) || ntbcNormDateValue(pin.dateIso) || ntbcNormDateValue(pin.createdAt) || ntbcNormDateValue(pin.time) || '';
     }
     function ntbcPinMatchesDateRange(pin) {
         const dIso = ntbcParsePinDateIso(pin);
@@ -6033,9 +6085,17 @@
     }
     const ntbcCanManagePin = pin => dfAuth.role === 'admin' || dfAuth.role === 'inspector' || ntbcIsOwnPin(pin);
     function ntbcGetMappedContractor() {
-        const raw = String(dfAuth.contractor || '').trim(); if (!raw) return '';
-        const list = ntbcGetAllContractors(), normRaw = ntbcNormUser(raw);
-        return list.find(c => ntbcNormUser(c) === normRaw) || list.find(c => ntbcNormUser(c).includes(normRaw) || normRaw.includes(ntbcNormUser(c))) || '';
+        const list = ntbcGetAllContractors();
+        const raw = String(dfAuth.contractor || '').trim();
+        if (raw) {
+            const normRaw = ntbcNormUser(raw);
+            const hit = list.find(c => ntbcNormUser(c) === normRaw) || list.find(c => ntbcNormUser(c).includes(normRaw) || normRaw.includes(ntbcNormUser(c)));
+            if (hit) return hit;
+        }
+        // Không có cột nhà thầu: suy ra từ phạm vi, vd "THÁP B2 | HƯNG GIA TUỆ"
+        const scopeNorm = ntbcNormUser(dfAuth.scope || '');
+        if (!scopeNorm || scopeNorm === 'all') return '';
+        return list.find(c => scopeNorm.includes(ntbcNormUser(c))) || '';
     }
     function ntbcGetEffectiveAllowedContractors() {
         const all = ntbcGetAllContractors();
@@ -6108,7 +6168,7 @@
             uid,
             contractor: p.contractor || '',
             taskLabel: p.taskLabel || p.task || '',
-            workDate: p.workDate || p.dateIso || '',
+            workDate: ntbcNormDateValue(p.workDate) || ntbcNormDateValue(p.dateIso) || '',
             createdBy: p.createdBy || p.by || '',
             createdById: p.createdById || p.byId || '',
             createdAt: p.createdAt || p.time || '',
@@ -6382,22 +6442,48 @@
         ntbcUpdateBulkBar();
     };
     window.ntbcClearSelection = function() { window.ntbcToggleSelectAll(false); };
+    let ntbcBulkDeleting = false;
     window.ntbcDeleteSelected = async function() {
+        if (ntbcBulkDeleting) return;
         const uids = Array.from(ntbcSelected).filter(u => { const p = ntbcState.pins.find(x => x.uid === u); return p && ntbcCanManagePin(p); });
         if (!uids.length) return;
         if (!confirm(`Xóa ${uids.length} ghim đã chọn? Thao tác này không thể hoàn tác.`)) return;
+        ntbcBulkDeleting = true;
         const btn = document.getElementById('ntbcBulkDeleteBtn');
-        if (btn) { btn.disabled = true; btn.textContent = 'ĐANG XÓA...'; }
+        const total = uids.length;
+        const setBtn = done => { if (btn) { btn.disabled = true; btn.textContent = `ĐANG XÓA ${done}/${total}...`; } };
+        setBtn(0);
+        // Xóa ngay trên màn hình để giao diện phản hồi tức thì
         const set = new Set(uids);
         ntbcState.pins = ntbcState.pins.filter(p => !set.has(p.uid));
         ntbcSelected.clear(); ntbcSaveLocal(); ntbcRenderAll();
-        let failed = 0;
-        for (const uid of uids) {
-            try { await ntbcPushToSheet('delete', { id: uid }, true); } catch (e) { failed++; console.warn(e); }
+
+        // Tách thành từng đợt nhỏ theo thứ tự: mỗi đợt gửi tối đa NTBC_DEL_BATCH request song song,
+        // xong đợt này mới gửi đợt kế tiếp -> không bắn 19 request cùng lúc, cũng không phải chờ từng cái một.
+        const NTBC_DEL_BATCH = 4, NTBC_DEL_PAUSE_MS = 150;
+        const sleep = ms => new Promise(r => setTimeout(r, ms));
+        const failedUids = [];
+        let done = 0;
+        try {
+            for (let i = 0; i < uids.length; i += NTBC_DEL_BATCH) {
+                const wave = uids.slice(i, i + NTBC_DEL_BATCH);
+                const results = await Promise.allSettled(wave.map(uid => ntbcPushToSheet('delete', { id: uid }, true)));
+                results.forEach((r, k) => { if (r.status === 'rejected') { failedUids.push(wave[k]); console.warn('Xóa lỗi', wave[k], r.reason); } });
+                done += wave.length; setBtn(done);
+                ntbcSetSyncStatus(`⏳ Đang xóa trên Google Sheet ${done}/${total}...`);
+                if (i + NTBC_DEL_BATCH < uids.length) await sleep(NTBC_DEL_PAUSE_MS);
+            }
+            // Thử lại tuần tự (từng cái một) cho những ghim lỗi
+            let failed = 0;
+            for (const uid of failedUids) {
+                try { await ntbcPushToSheet('delete', { id: uid }, true); } catch (e) { failed++; console.warn(e); }
+            }
+            try { await ntbcSyncFromSheet(true); } catch (_) {}
+            if (failed) alert(`Đã xóa trên màn hình nhưng ${failed}/${total} ghim chưa xóa được trên Google Sheet. Bấm "Đồng bộ" để kiểm tra lại.`);
+        } finally {
+            ntbcBulkDeleting = false;
+            if (btn) { btn.disabled = false; btn.textContent = '🗑️ Xóa các ghim đã chọn'; }
         }
-        try { await ntbcSyncFromSheet(true); } catch (_) {}
-        if (btn) { btn.disabled = false; btn.textContent = '🗑️ Xóa các ghim đã chọn'; }
-        if (failed) alert(`Đã xóa trên màn hình nhưng ${failed}/${uids.length} ghim chưa xóa được trên Google Sheet. Bấm "Đồng bộ" để kiểm tra lại.`);
     };
 
     function ntbcRenderTimeline() {
@@ -6536,26 +6622,52 @@
     function ntbcOpenWheel(clientX, clientY, pctX, pctY) {
         if (!ntbcCanPin()) return;
         if (!ntbcRequireFloor()) return;
-        const backdrop = document.getElementById('ntbcWheelBackdrop'), menu = document.getElementById('ntbcWheelMenu'), title = document.getElementById('ntbcWheelTitle'), grid = document.getElementById('ntbcWheelGrid');
+        const backdrop = document.getElementById('ntbcWheelBackdrop'), menu = document.getElementById('ntbcWheelMenu'), grid = document.getElementById('ntbcWheelGrid');
         if (!backdrop || !menu || !grid) return;
         ntbcState.wheelPos = { x: pctX, y: pctY };
+        const lockedContractor = dfAuth.role === 'closer' && !!ntbcGetMappedContractor();
+        // Bố trí các mục theo hình tròn quanh tâm
+        const layout = (items, hubHtml, hubBack, onHub) => {
+            const n = Math.max(items.length, 1);
+            const itemW = 104;
+            const radius = Math.max(112, Math.round((n * (itemW * 0.82)) / (2 * Math.PI)) + 36);
+            const size = Math.min(radius * 2 + itemW + 16, Math.min(window.innerWidth, window.innerHeight) - 16);
+            const r = Math.min(radius, (size - itemW - 16) / 2);
+            menu.style.width = size + 'px'; menu.style.height = size + 'px';
+            const c = size / 2;
+            const hubCls = 'ntbc-wheel-hub' + (hubBack ? ' back' : '');
+            grid.innerHTML = `<button type="button" class="${hubCls}" id="ntbcWheelHub">${hubHtml}</button>` + items.map((it, i) => {
+                const ang = (-Math.PI / 2) + (i * 2 * Math.PI / n);
+                const x = c + r * Math.cos(ang), y = c + r * Math.sin(ang);
+                return `<button type="button" class="ntbc-wheel-item" data-i="${i}" style="left:${x}px;top:${y}px;max-width:${itemW + 14}px;border-color:${it.color};"><span class="dot" style="background:${it.color};"></span><span class="lbl">${esc(it.label)}</span></button>`;
+            }).join('');
+            const hub = document.getElementById('ntbcWheelHub');
+            if (hub && hubBack && onHub) hub.addEventListener('click', onHub);
+            grid.querySelectorAll('.ntbc-wheel-item').forEach(b => b.addEventListener('click', () => items[Number(b.dataset.i)].onPick()));
+            // Đặt vòng tròn quanh điểm chạm, giữ trong màn hình
+            let left = clientX - size / 2, top = clientY - size / 2;
+            left = Math.max(8, Math.min(left, window.innerWidth - size - 8));
+            top = Math.max(8, Math.min(top, window.innerHeight - size - 8));
+            menu.style.left = left + 'px'; menu.style.top = top + 'px';
+        };
         const renderStep = () => {
             if (!ntbcState.contractor) {
-                title.textContent = '1. Chọn nhà thầu';
-                grid.innerHTML = ntbcGetEffectiveAllowedContractors().map(nt => `<button type="button" class="ntbc-wheel-item" data-nt="${escAttr(nt)}"><span class="dot" style="background:${dfGetContractorColor(nt)};"></span><span>${esc(nt)}</span></button>`).join('');
-                grid.querySelectorAll('.ntbc-wheel-item').forEach(b => b.addEventListener('click', () => { ntbcState.contractor = b.dataset.nt; ntbcSyncContractorSelect(); ntbcRenderTaskPills(); renderStep(); }));
+                const list = ntbcGetEffectiveAllowedContractors();
+                layout(list.map(nt => ({
+                    label: nt, color: dfGetContractorColor(nt),
+                    onPick: () => { ntbcState.contractor = nt; ntbcSyncContractorSelect(); ntbcRenderTaskPills(); renderStep(); }
+                })), 'Nhà thầu<small>Chọn 1</small>', false);
             } else {
                 const tasks = ntbcGetTasksForContractor(ntbcState.contractor), color = dfGetContractorColor(ntbcState.contractor);
-                title.textContent = `2. Công tác (${ntbcState.contractor})`;
-                grid.innerHTML = tasks.map(t => `<button type="button" class="ntbc-wheel-item" data-task="${escAttr(t.label)}"><span class="dot" style="background:${color};"></span><span>#${t.num} ${esc(t.label)}</span></button>`).join('');
-                grid.querySelectorAll('.ntbc-wheel-item').forEach(b => b.addEventListener('click', () => { ntbcCloseWheel(); ntbcCreatePinWithForm(ntbcState.wheelPos.x, ntbcState.wheelPos.y, ntbcState.contractor, b.dataset.task); }));
+                layout(tasks.map(t => ({
+                    label: `#${t.num} ${t.label}`, color,
+                    onPick: () => { ntbcCloseWheel(); ntbcCreatePinWithForm(ntbcState.wheelPos.x, ntbcState.wheelPos.y, ntbcState.contractor, t.label); }
+                })), `${esc(ntbcState.contractor)}<small>${lockedContractor ? 'Công tác' : '↩ Đổi NT'}</small>`, !lockedContractor, () => {
+                    ntbcState.contractor = ''; ntbcSyncContractorSelect(); ntbcRenderTaskPills(); renderStep();
+                });
             }
         };
         renderStep(); backdrop.hidden = false; menu.hidden = false;
-        let left = clientX + 10, top = clientY + 10;
-        if (left + 290 > window.innerWidth) left = Math.max(10, window.innerWidth - 295);
-        if (top + 320 > window.innerHeight) top = Math.max(10, window.innerHeight - 330);
-        menu.style.left = left + 'px'; menu.style.top = top + 'px';
     }
 
     function initNhaThauBaoCaoModule() {
@@ -6806,19 +6918,20 @@
             toast.classList.toggle('is-listening', mode === 'listen');
             toast.classList.toggle('vc-ok', mode === 'ok');
             toast.classList.toggle('vc-error', mode === 'error');
-            heardEl.textContent = heard;
-            actionEl.textContent = action;
+            const clip = (t, n) => { t = String(t || '').replace(/\s+/g, ' ').trim(); return t.length > n ? t.slice(0, n - 1) + '…' : t; };
+            heardEl.textContent = clip(heard, 30);
+            actionEl.textContent = clip(action, 36);
             if (autoHideMs > 0) hideTimer = setTimeout(() => { if (!wantListening) toast.hidden = true; }, autoHideMs);
         };
 
-        const stopVoice = (msg = 'Đã dừng lắng nghe') => {
+        const stopVoice = (msg = 'Đã dừng nghe') => {
             wantListening = false;
             isListening = false;
             networkRetryCount = 0;
             toggleBtn.classList.remove('listening');
             toggleBtn.textContent = '🎤 Nói';
             try { if (recognition) recognition.stop(); } catch (e) {}
-            showToast('🛑 ' + msg, 'Bấm "🎤 Nói" để bật lại', 'ok', 2200);
+            showToast('🛑 ' + msg, 'Bấm 🎤 để bật lại', 'ok', 1500);
         };
 
         // Chuyển số đọc bằng chữ tiếng Việt (1..39) sang số nguyên
@@ -6971,8 +7084,20 @@
             return false;
         };
 
+        const NOISE_WORDS = new Set(['a', 'o', 'u', 'e', 'uh', 'um', 'hm', 'hu', 'ha', 'ah', 'oh', 'eh', 'da', 'va', 'la', 'thi', 'ma', 'nhe', 'nha', 'oi', 'u', 'uk', 'u hu', 'a la', 'alo', 'hello', 'xin chao']);
+        const isNoiseText = txt => {
+            const n = norm(txt);
+            if (!n || n.length < 2) return true;
+            if (NOISE_WORDS.has(n)) return true;
+            const w = n.split(' ');
+            if (w.length > 14) return true; // câu quá dài: thường là tiếng ồn / nói chuyện xung quanh
+            return w.every(x => NOISE_WORDS.has(x));
+        };
+        const MIN_CONFIDENCE = 0.4;
+
         const executeVoiceCommand = (rawText, opts) => {
             const isInterim = !!(opts && opts.interim);
+            if (isNoiseText(rawText)) return false;
             const t = phoneticNorm(rawText), actions = [];
             let tab = getActiveTab();
             if (!t) return false;
@@ -6990,7 +7115,7 @@
                     const el = document.getElementById(cid);
                     if (isVisible(el)) { el.click(); actions.push('Đã đóng cửa sổ'); break; }
                 }
-                if (actions.length) { showToast(`🗣️ "${rawText}"`, `✅ ${actions.join(' · ')}`, 'ok', 0); return true; }
+                if (actions.length) { showToast(`🗣️ ${rawText}`, `✅ ${actions.slice(0, 2).join(' · ')}`, 'ok', 0); return true; }
             }
 
             // 3. Tài khoản (Đăng nhập / Đăng xuất)
@@ -7005,13 +7130,13 @@
                     if (inp && inp.value.trim() && btn && !btn.hidden) btn.click();
                     else inp?.focus();
                 }
-                showToast(`🗣️ "${rawText}"`, '✅ Đã mở / thực hiện đăng nhập', 'ok', 2800);
+                showToast(`🗣️ ${rawText}`, '✅ Đăng nhập', 'ok', 1800);
                 return true;
             }
             if (/\bdang xuat\b|\blog\s*out\b/.test(t)) {
                 if (typeof dfLogout === 'function') dfLogout();
                 if (typeof ntbcSyncAuthUI === 'function') ntbcSyncAuthUI();
-                showToast(`🗣️ "${rawText}"`, '✅ Đã đăng xuất', 'ok', 2600);
+                showToast(`🗣️ ${rawText}`, '✅ Đăng xuất', 'ok', 1800);
                 return true;
             }
 
@@ -7265,8 +7390,8 @@
             }
             if (isInterim && !actions.length) return false;
             showToast(
-                `🗣️ "${rawText}"`,
-                actions.length ? `✅ ${actions.join(' · ')}` : 'Chưa khớp lệnh. Thử: "hương gia tuệ", "lắp đặt không phụ", "tháp B2 tầng 12", "xuất pdf", "dừng nghe".',
+                `🗣️ ${rawText}`,
+                actions.length ? `✅ ${actions.slice(0, 2).join(' · ')}` : 'Chưa hiểu lệnh',
                 actions.length ? 'ok' : 'listen',
                 0
             );
@@ -7275,12 +7400,17 @@
 
         const runBestAlternative = result => {
             if (!result || !result.length) return false;
+            const conf0 = result[0]?.confidence;
+            // confidence = 0 nghĩa là trình duyệt không báo; chỉ lọc khi có giá trị thật và quá thấp
+            const lowConf = typeof conf0 === 'number' && conf0 > 0 && conf0 < MIN_CONFIDENCE;
             for (let k = 0; k < result.length; k++) {
                 const txt = result[k]?.transcript?.trim();
-                if (txt && executeVoiceCommand(txt)) return true;
+                if (!txt) continue;
+                const c = result[k]?.confidence;
+                if (typeof c === 'number' && c > 0 && c < MIN_CONFIDENCE) continue;
+                if (executeVoiceCommand(txt)) return true;
             }
-            const first = result[0]?.transcript?.trim();
-            if (first) executeVoiceCommand(first);
+            if (lowConf || isNoiseText(result[0]?.transcript || '')) return false;
             return false;
         };
 
@@ -7297,10 +7427,10 @@
                 networkRetryCount = 0;
                 toggleBtn.classList.add('listening');
                 toggleBtn.textContent = '🔴 Đang nghe';
-                showToast('Đang lắng nghe (vi-VN)...', 'Ví dụ: "mở nhà thầu", "phóng to 2 lần", "nhỏ 3", "trái 2", "xuống 3", "vừa màn hình", "dừng nghe"', 'listen');
+                showToast('Đang nghe...', 'Nói lệnh ngắn', 'listen');
             };
 
-            const INTERIM_STABLE_MS = 350;
+            const INTERIM_STABLE_MS = 120;
             const execByIndex = new Map();
             let interimTimer = null;
 
@@ -7334,7 +7464,7 @@
                         lastInterimTxt = txt;
                     }
                 }
-                if (interim.trim()) showToast(`🎙️ ${interim.trim()}`, 'Đang nhận lệnh...', 'listen');
+                if (interim.trim()) showToast(`🎙️ ${interim.trim()}`, 'Đang nghe...', 'listen');
                 if (lastInterimIdx >= 0 && lastInterimTxt) {
                     clearTimeout(interimTimer);
                     const idx = lastInterimIdx, snap = lastInterimTxt;
@@ -7352,22 +7482,22 @@
                 const err = event.error;
                 if (err === 'not-allowed' || err === 'service-not-allowed') {
                     stopVoice('Chưa cấp quyền micro');
-                    showToast('⚠️ Không có quyền Micro', 'Hãy cho phép trình duyệt sử dụng micro ở thanh địa chỉ', 'error', 4500);
+                    showToast('⚠️ Chưa cấp quyền mic', 'Cho phép micro trên trình duyệt', 'error', 4500);
                 } else if (err === 'network') {
                     networkRetryCount++;
                     if (networkRetryCount <= MAX_NETWORK_RETRY && wantListening) {
                         const waitMs = 800 * Math.pow(2, networkRetryCount - 1);
-                        showToast(`⚠️ Lỗi mạng nhận diện (thử lại ${networkRetryCount}/${MAX_NETWORK_RETRY})`, 'Đang tự kết nối lại dịch vụ giọng nói...', 'listen', 0);
+                        showToast(`⚠️ Lỗi mạng (${networkRetryCount}/${MAX_NETWORK_RETRY})`, 'Đang kết nối lại...', 'listen', 0);
                         setTimeout(() => { if (wantListening && !isListening) { try { rec.start(); } catch (e) {} } }, waitMs);
                     } else {
                         stopVoice('Mất kết nối dịch vụ giọng nói');
-                        showToast('⚠️ Lỗi network Web Speech API', 'Kiểm tra mạng Internet, tắt VPN/AdBlock chặn Google Speech hoặc mở bằng Chrome/Edge (HTTPS).', 'error', 5500);
+                        showToast('⚠️ Mất kết nối giọng nói', 'Kiểm tra mạng / dùng Chrome', 'error', 5500);
                     }
                 } else if (err === 'audio-capture') {
                     stopVoice('Không tìm thấy micro');
-                    showToast('⚠️ Không nhận được tín hiệu Micro', 'Kiểm tra thiết bị micro đã cắm/bật chưa', 'error', 4000);
+                    showToast('⚠️ Không có tín hiệu mic', 'Kiểm tra micro', 'error', 4000);
                 } else if (err !== 'no-speech' && err !== 'aborted') {
-                    showToast('⚠️ Lỗi nhận diện giọng nói: ' + err, 'Kiểm tra kết nối mạng / micro', 'error', 3500);
+                    showToast('⚠️ Lỗi giọng nói', String(err), 'error', 3500);
                 }
             };
 
@@ -7379,7 +7509,7 @@
                     setTimeout(() => {
                         if (!wantListening) return;
                         try { rec.start(); } catch (e) {}
-                    }, 120);
+                    }, 30);
                 } else {
                     toggleBtn.classList.remove('listening');
                     toggleBtn.textContent = '🎤 Nói';
@@ -7400,7 +7530,7 @@
             try {
                 recognition.start();
             } catch (e) {
-                if (!isListening) showToast('⚠️ Không bật được micro', 'Vui lòng thử lại sau giây lát', 'error', 3000);
+                if (!isListening) showToast('⚠️ Không bật được mic', 'Thử lại', 'error', 3000);
             }
         });
         stopBtn.addEventListener('click', () => stopVoice('Đã dừng lắng nghe'));
